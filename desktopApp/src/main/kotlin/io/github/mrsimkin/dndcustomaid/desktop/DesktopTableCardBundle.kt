@@ -41,7 +41,8 @@ internal class TableCardBundle(database: AppDatabase) {
         val scene = scenes.scene(id) ?: return emptyList()
         val linked = around(id)
         val already = linked.map { it.title }.toSet() + scene.item.displayName
-        val extra = (npcsAtPlacesOf(id) + npcsNamedIn(scene))
+        // The ones the scene names first: they are the ones it is about.
+        val extra = (npcsNamedIn(scene) + npcsAtPlacesOf(id))
             .distinct()
             .mapNotNull { npcId -> runCatching { npcs.npc(npcId) }.getOrNull() }
             .filter { it.item.displayName !in already }

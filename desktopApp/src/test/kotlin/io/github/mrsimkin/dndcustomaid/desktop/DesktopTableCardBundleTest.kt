@@ -112,9 +112,9 @@ class DesktopTableCardBundleTest {
         val titles = TableCardBundle(database).forScene(scene.item.identity.id).map { it.title }
 
         assertEquals(
-            listOf("Congreso sin togas", "El Decoro", "Ysmera Vall", "Oren Tarsis"),
+            listOf("Congreso sin togas", "El Decoro", "Oren Tarsis", "Ysmera Vall"),
             titles,
-            "la escena, su lugar, quien atiende ahí y quien la escena nombra",
+            "la escena, su lugar, quien la escena nombra y luego quien atiende ahí",
         )
         assertTrue("Lio" !in titles, "un nombre de una sola palabra no trae a nadie")
         assertTrue("Hesper Nim" !in titles, "quien no está ni se nombra no entra")
