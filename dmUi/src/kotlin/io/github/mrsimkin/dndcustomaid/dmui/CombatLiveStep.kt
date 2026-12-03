@@ -235,7 +235,7 @@ internal fun LiveTarget(
                 amount.toIntOrNull()?.let { hit ->
                     // PRODUCT §10.4: the App reminds, it never rolls the saving throw.
                     CombatEngine.concentrationCheck(c, hit)?.let { dc ->
-                        reminder = "${c.label} estaba concentrada: salvación de Constitución CD $dc."
+                        reminder = "Concentración de ${c.label}: salvación de Constitución CD $dc."
                     }
                     onChange(CombatEngine.log(CombatEngine.damage(doc, c.id, hit), "${c.label} recibe $hit de daño", nowEpochSeconds()))
                 }

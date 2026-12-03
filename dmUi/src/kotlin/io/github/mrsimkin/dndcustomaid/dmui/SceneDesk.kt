@@ -57,6 +57,7 @@ import io.github.mrsimkin.dndcustomaid.shared.content.ZoneContent
 import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
 import io.github.mrsimkin.dndcustomaid.shared.dm.NpcGrouping
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneEntry
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import io.github.mrsimkin.dndcustomaid.shared.content.ContentLinksRepository
@@ -221,15 +222,8 @@ internal fun SceneDesk(campaign: Campaign, database: AppDatabase, mediaBlobs: Me
                     onMap = { mapId = it },
                     onBack = if (sheetHistory.isNotEmpty()) ::sheetBack else null,
                     onMoveNpc = { npcId, placeId ->
-                        val links = ContentLinksRepository(database)
-                        val now = links.links(npcId)
-                        links.save(
-                            npcId,
-                            now.copy(
-                                placeIds = listOfNotNull(placeId).filter { index.place(it) != null },
-                                zoneIds = listOfNotNull(placeId).filter { index.zone(it) != null },
-                            ),
-                        )
+                        // Windows walk 2026-12-03: the place it left must stop naming it too.
+                        io.github.mrsimkin.dndcustomaid.shared.dm.NpcMove.move(database, campaign.id, npcId, placeId)
                         ownVersion += 1
                     },
                 )
@@ -739,21 +733,43 @@ private fun firstLine(text: String): String = text.trim().substringBefore('\n').
 
 /**
  * «Ahora está en…»: at the table a PNJ moves, and the DM should not have to open the App de PC to
- * say so. It changes where they are, nothing else of the sheet.
+ * say so. Windows walk of 2026-12-03 with the owner's set (92 places and zones): the menu stopped at
+ * sixty and put «10.» before «2.», so some places could not be chosen. It is a dialog now, with a
+ * search box, every place and every zone, in the order the DM numbered them.
  */
 @Composable
 private fun MoveNpcButton(index: SceneIndex, onMove: (Uuid?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }, modifier = Modifier.handCursor()) { Text("Ahora está en…") }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        DropdownMenuItem(text = { Text("En ningún sitio") }, onClick = { open = false; onMove(null) })
-        val targets = index.places.map { it.item.identity.id to it.item.displayName } +
-            index.zones.map { it.item.identity.id to it.item.displayName }
-        targets.sortedBy { it.second.lowercase() }.take(60).forEach { (targetId, name) ->
-            DropdownMenuItem(
-                text = { Text(name) },
-                onClick = { open = false; onMove(targetId) },
-            )
-        }
-    }
+    if (!open) return
+    var query by remember { mutableStateOf("") }
+    val needle = query.trim().lowercase()
+    fun matches(name: String) = needle.isEmpty() || name.lowercase().contains(needle)
+    val places = index.places.map { it.item.identity.id to it.item.displayName }.filter { matches(it.second) }.sortedWith(naturalNameOrder)
+    val zones = index.zones.map { it.item.identity.id to it.item.displayName }.filter { matches(it.second) }.sortedWith(naturalNameOrder)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("¿Dónde está ahora?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DmTextField(value = query, onValueChange = { query = it }, label = { Text("Buscar lugar o zona") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Column(modifier = Modifier.heightIn(max = 420.dp).dmScroll()) {
+                    TextButton(onClick = { open = false; onMove(null) }) { Text("En ningún sitio") }
+                    if (places.isNotEmpty()) Text("Lugares", style = MaterialTheme.typography.labelMedium)
+                    places.forEach { (id, name) -> TextButton(onClick = { open = false; onMove(id) }) { Text(name) } }
+                    if (zones.isNotEmpty()) Text("Zonas", style = MaterialTheme.typography.labelMedium)
+                    zones.forEach { (id, name) -> TextButton(onClick = { open = false; onMove(id) }) { Text(name) } }
+                    if (places.isEmpty() && zones.isEmpty()) Text("Ningún lugar ni zona dice «$query».", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { open = false }) { Text("Cancelar") } },
+    )
 }
+
+/** «2. Caseta» before «10. Celdas»: a leading number counts as a number. */
+private val naturalNameOrder: Comparator<Pair<Uuid, String>> = compareBy<Pair<Uuid, String>>(
+    { Regex("""^\s*(\d+)""").find(it.second)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE },
+    { it.second.lowercase() },
+)
