@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -709,6 +711,13 @@ private fun OverviewDesk(
     val sceneSubtitle = SceneDeskPreferences(LocalDmPlatform.current.store, campaign.id).openName
     val dungeonSubtitle = remember(version, campaign.id) { dungeonSubtitle(database, campaign.id) }
     val bestPerception = pcs.maxByOrNull { it.passivePerception }
+    // What is about to happen: the clocks past their half, fullest first (2026-12-03).
+    val pressing = remember(version, campaign.id) {
+        io.github.mrsimkin.dndcustomaid.shared.content.ClockContentRepository(database)
+            .listCampaign(campaign.id)
+            .filter { it.payload.filled * 2 >= it.payload.segments && it.payload.filled > 0 }
+            .sortedByDescending { it.payload.filled.toDouble() / it.payload.segments }
+    }
     val packages = remember(version, campaign.id) {
         io.github.mrsimkin.dndcustomaid.shared.content.PackageContentRepository(database).listCampaign(campaign.id).associateBy { it.item.identity.id }
     }
@@ -750,6 +759,23 @@ private fun OverviewDesk(
             quick("📝 Notas") { onOpenPanel(DeskPanel.Notes) }
             quick("🖼 Handouts") { onOpenPanel(DeskPanel.Handouts) }
             quick("⏱ Relojes") { onOpenPanel(DeskPanel.Clocks) }
+        }
+        if (pressing.isNotEmpty()) {
+            Text("Está por pasar", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                pressing.take(6).forEach { clock ->
+                    val full = clock.payload.filled >= clock.payload.segments
+                    AssistChip(
+                        onClick = { onOpenPanel(DeskPanel.Clocks) },
+                        label = { Text("${clock.item.displayName} ${clock.payload.filled}/${clock.payload.segments}") },
+                        colors = if (full) {
+                            AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                        } else {
+                            AssistChipDefaults.assistChipColors()
+                        },
+                    )
+                }
+            }
         }
         Text("Tus mesas", style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
