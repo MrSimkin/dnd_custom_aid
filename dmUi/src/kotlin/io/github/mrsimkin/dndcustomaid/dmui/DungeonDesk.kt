@@ -406,9 +406,12 @@ private fun DungeonMapView(map: List<DungeonMapZone>, doc: DungeonDocument, movi
                 }
             }
         }
+        val visited = doc.visitedZoneNames()
         map.forEach { z ->
             val id = z.zone.item.identity.id
             val marks = doc.marks(id)
+            // Where the group has already been reads as walked; where it has not stays dark.
+            val walked = z.zone.item.displayName in visited || doc.groups.any { it.zoneId == id }
             val groupsHere = doc.groups.filter { it.zoneId == id }
             val creaturesHere = doc.creatures.filter { it.zoneId == id }
             Column(
@@ -417,7 +420,11 @@ private fun DungeonMapView(map: List<DungeonMapZone>, doc: DungeonDocument, movi
                     .width(boxWdp)
                     .height(64.dp)
                     .background(
-                        if (marks.contains(ZoneMark.DANGER)) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
+                        when {
+                            marks.contains(ZoneMark.DANGER) -> MaterialTheme.colorScheme.errorContainer
+                            walked -> MaterialTheme.colorScheme.surfaceVariant
+                            else -> MaterialTheme.colorScheme.surface
+                        },
                         MaterialTheme.shapes.small,
                     )
                     .border(if (moving != null) 2.dp else 1.dp, if (moving != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
@@ -426,7 +433,11 @@ private fun DungeonMapView(map: List<DungeonMapZone>, doc: DungeonDocument, movi
                     .padding(horizontal = 6.dp, vertical = 3.dp),
             ) {
                 Text(z.zone.item.displayName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(marks.joinToString(" ") { it.icon }, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(
+                    (marks.joinToString(" ") { it.icon } + if (walked) " ✓" else "").trim(),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     groupsHere.forEach { g -> MarkerBadge("G", MaterialTheme.colorScheme.primary, if (doc.groups.size > 1) g.name.take(1) else null) }
                     creaturesHere.forEach { c -> MarkerBadge("🔴${c.count}", Color(0xFFC62828), null) }

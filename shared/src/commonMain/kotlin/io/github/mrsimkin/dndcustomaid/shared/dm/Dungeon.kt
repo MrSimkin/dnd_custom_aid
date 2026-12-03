@@ -179,6 +179,16 @@ data class DungeonDocument(
 ) {
     fun marks(zoneId: Uuid): List<ZoneMark> = zoneMarks[zoneId.toString()].orEmpty()
 
+    /**
+     * The zones the group has already been through, by name (2026-12-03). The turn log keeps the
+     * zone each group was in, so the plan can show what is already walked and what is still dark —
+     * at the table the DM is asked «¿por dónde entramos?» more than anything else.
+     */
+    fun visitedZoneNames(): Set<String> =
+        (log.flatMap { record -> record.groups.map { it.zoneName } })
+            .filter { it.isNotBlank() }
+            .toSet()
+
     fun declaration(characterId: Uuid): ActivityDeclaration? = declarations.firstOrNull { it.characterId == characterId }
 
     fun previousOf(characterId: Uuid): ActivityDeclaration? = previous.firstOrNull { it.characterId == characterId }
