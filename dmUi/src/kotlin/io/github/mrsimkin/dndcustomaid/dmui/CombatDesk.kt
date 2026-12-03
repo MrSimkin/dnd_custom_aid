@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import io.github.mrsimkin.dndcustomaid.shared.content.NoteContentRepository
+import io.github.mrsimkin.dndcustomaid.shared.content.NoteContextKind
+import io.github.mrsimkin.dndcustomaid.shared.content.NotePayload
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -263,21 +267,48 @@ internal fun CombatDesk(
         )
     }
 
+    var keepLog by remember(current.id) { mutableStateOf(true) }
     if (confirmClose) {
         val preparing = current.status == CombatStatus.PREPARING
         AlertDialog(
             onDismissRequest = { confirmClose = false },
             title = { Text(if (preparing) "¿Borrar este combate?" else "¿Terminar este combate?") },
             text = {
-                Text(
-                    if (preparing) "Se borra lo preparado en esta mesa. El bestiario y los encuentros no cambian."
-                    else "La mesa se cierra. Nada se aplica a las hojas de los PJ.",
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (preparing) "Se borra lo preparado en esta mesa. El bestiario y los encuentros no cambian."
+                        else "La mesa se cierra. Nada se aplica a las hojas de los PJ.",
+                    )
+                    // PRODUCT §11: what happened can be kept before the table closes.
+                    if (!preparing && current.log.isNotEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = keepLog, onCheckedChange = { keepLog = it })
+                            Text("Guardar el registro (${current.log.size} líneas) en las notas de la campaña")
+                        }
+                    }
+                }
             },
             confirmButton = {
                 Button(onClick = {
                     confirmClose = false
-                    if (preparing) repository.delete(current.id) else repository.save(CombatEngine.end(current), nowEpochSeconds())
+                    if (preparing) {
+                        repository.delete(current.id)
+                    } else {
+                        if (keepLog && current.log.isNotEmpty()) {
+                            runCatching {
+                                NoteContentRepository(database).create(
+                                    campaignId = campaign.id,
+                                    payload = NotePayload(
+                                        text = "Registro de ${current.name}\n" + CombatEngine.logAsText(current),
+                                        contextKind = NoteContextKind.CAMPAIGN,
+                                        contextLabel = current.name,
+                                    ),
+                                    nowEpochSeconds = nowEpochSeconds(),
+                                )
+                            }
+                        }
+                        repository.save(CombatEngine.end(current), nowEpochSeconds())
+                    }
                     onEnded()
                 }) { Text(if (preparing) "Borrar" else "Terminar") }
             },
