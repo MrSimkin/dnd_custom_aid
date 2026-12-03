@@ -219,10 +219,14 @@ internal fun LiveTarget(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(-10, -5, -1).forEach { d ->
-                OutlinedButton(onClick = { onChange(CombatEngine.damage(doc, c.id, -d)) }) { Text(d.toString()) }
+                OutlinedButton(onClick = {
+                    onChange(CombatEngine.log(CombatEngine.damage(doc, c.id, -d), "${c.label} recibe ${-d} de daño", nowEpochSeconds()))
+                }) { Text(d.toString()) }
             }
             listOf(1, 5).forEach { d ->
-                OutlinedButton(onClick = { onChange(CombatEngine.heal(doc, c.id, d, effective.maxHp)) }) { Text("+$d") }
+                OutlinedButton(onClick = {
+                    onChange(CombatEngine.log(CombatEngine.heal(doc, c.id, d, effective.maxHp), "${c.label} cura $d", nowEpochSeconds()))
+                }) { Text("+$d") }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -233,11 +237,16 @@ internal fun LiveTarget(
                     CombatEngine.concentrationCheck(c, hit)?.let { dc ->
                         reminder = "${c.label} estaba concentrada: salvación de Constitución CD $dc."
                     }
-                    onChange(CombatEngine.damage(doc, c.id, hit))
+                    onChange(CombatEngine.log(CombatEngine.damage(doc, c.id, hit), "${c.label} recibe $hit de daño", nowEpochSeconds()))
                 }
                 amount = ""
             }) { Text("Daño") }
-            TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.heal(doc, c.id, it, effective.maxHp)) }; amount = "" }) { Text("Curar") }
+            TextButton(enabled = amount.isNotEmpty(), onClick = {
+                amount.toIntOrNull()?.let { healed ->
+                    onChange(CombatEngine.log(CombatEngine.heal(doc, c.id, healed, effective.maxHp), "${c.label} cura $healed", nowEpochSeconds()))
+                }
+                amount = ""
+            }) { Text("Curar") }
             TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.setCurrentHp(doc, c.id, it)) }; amount = "" }) { Text("Fijar PV") }
             TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.setTemporaryHp(doc, c.id, it)) }; amount = "" }) { Text("PV temp") }
         }
@@ -251,12 +260,22 @@ internal fun LiveTarget(
         COMBAT_CONDITIONS.forEach { condition ->
             FilterChip(
                 selected = condition in c.conditions,
-                onClick = { onChange(CombatEngine.toggleCondition(doc, c.id, condition)) },
+                onClick = {
+                    val now = if (condition in c.conditions) "deja de estar $condition" else "queda $condition"
+                    onChange(CombatEngine.log(CombatEngine.toggleCondition(doc, c.id, condition), "${c.label} $now", nowEpochSeconds()))
+                },
                 label = { Text(condition) },
             )
         }
         FilterChip(selected = c.concentrating, onClick = { onChange(CombatEngine.setConcentrating(doc, c.id, !c.concentrating)) }, label = { Text("Concentración") })
-        FilterChip(selected = c.defeated, onClick = { onChange(CombatEngine.setDefeated(doc, c.id, !c.defeated)) }, label = { Text("Derrotado") })
+        FilterChip(
+            selected = c.defeated,
+            onClick = {
+                val said = if (c.defeated) "vuelve al combate" else "cae derrotada"
+                onChange(CombatEngine.log(CombatEngine.setDefeated(doc, c.id, !c.defeated), "${c.label} $said", nowEpochSeconds()))
+            },
+            label = { Text("Derrotado") },
+        )
     }
     // PRODUCT §10.4: at the table «Paralizado» has to mean something without leaving the Desk.
     if (c.conditions.isNotEmpty()) {
@@ -290,6 +309,25 @@ internal fun GuideColumn(doc: CombatDocument, sources: CombatSources) {
     }
     HorizontalDivider()
     EncounterGuide(doc, sources)
+    // PRODUCT §11: afterwards the DM has to be able to say what happened.
+    if (doc.log.isNotEmpty()) {
+        HorizontalDivider()
+        var open by remember { mutableStateOf(false) }
+        TextButton(onClick = { open = !open }) {
+            Text(if (open) "▾ Registro (${doc.log.size})" else "▸ Registro (${doc.log.size})")
+        }
+        if (open) {
+            doc.log.asReversed().take(30).forEach { entry ->
+                Text(
+                    if (entry.round > 0) "Ronda ${entry.round} · ${entry.text}" else entry.text,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (doc.log.size > 30) {
+                Text("… y ${doc.log.size - 30} líneas antes.", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
 }
 
 @Composable

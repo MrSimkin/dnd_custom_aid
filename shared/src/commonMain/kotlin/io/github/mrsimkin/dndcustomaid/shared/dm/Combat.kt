@@ -129,6 +129,12 @@ data class CombatDocument(
     val combatants: List<Combatant> = emptyList(),
     val createdAtEpochSeconds: Long,
     val updatedAtEpochSeconds: Long,
+    /**
+     * «Registro»: what happened, in the order it happened (PRODUCT §11 — live play may stay dirty,
+     * but the DM must be able to say afterwards what the group did). Newest last, capped so a long
+     * fight never grows without end.
+     */
+    val log: List<CombatLogEntry> = emptyList(),
     /** Groups that act together on one initiative (P33 «Una para el grupo»). */
     val sharedInitiativeGroups: List<Uuid> = emptyList(),
     /** The prepared encounter this combat came from, for its guidance (D-0069 §10). */
@@ -213,6 +219,17 @@ fun Combatant.effective(packagesById: Map<Uuid, PackageContent>): EffectiveComba
         packages = applied,
     )
 }
+
+/** One line of «Registro»: what happened, in which round. */
+@Serializable
+data class CombatLogEntry(
+    val round: Int,
+    val text: String,
+    val atEpochSeconds: Long,
+)
+
+/** A long fight is still a fight: the log keeps the last lines, not every one of them. */
+const val COMBAT_LOG_MAX: Int = 200
 
 /** The fifteen SRD conditions, in the Spanish SRD's alphabetical order. */
 val COMBAT_CONDITIONS: List<String> = listOf(
@@ -581,6 +598,19 @@ object CombatEngine {
     fun setDefeated(doc: CombatDocument, id: Uuid, value: Boolean) = update(doc, id) { it.copy(defeated = value) }
 
     fun setNotes(doc: CombatDocument, id: Uuid, notes: String) = update(doc, id) { it.copy(notes = notes) }
+
+    /** Writes one line in «Registro». The oldest lines go when there are too many. */
+    fun log(doc: CombatDocument, text: String, nowEpochSeconds: Long): CombatDocument {
+        val clean = text.trim()
+        if (clean.isBlank()) return doc
+        val entry = CombatLogEntry(round = doc.round, text = clean.take(160), atEpochSeconds = nowEpochSeconds)
+        return doc.copy(log = (doc.log + entry).takeLast(COMBAT_LOG_MAX))
+    }
+
+    /** «Registro» as plain text, to paste into the campaign's notes. */
+    fun logAsText(doc: CombatDocument): String = doc.log.joinToString("\n") { entry ->
+        if (entry.round > 0) "Ronda ${entry.round} · ${entry.text}" else entry.text
+    }
 
     /** «Empezar combate»: the prepared state is kept; round 1 starts at the top of the order. */
     fun start(doc: CombatDocument): CombatDocument {
