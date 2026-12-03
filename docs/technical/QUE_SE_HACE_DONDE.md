@@ -18,7 +18,10 @@ La App la muestra tal cual en **Configuración → Qué se hace en cada aparato*
 | Ver la hoja y guardarla en PDF | Sí | Sí | Sí |
 | Handouts y mapas: preparar y enviar | **Sí, aquí** | Enviar lo ya preparado | Recibir |
 | Reglas del SRD y tu homebrew | Sí | Sí | Sí |
-| Notas de la mesa | Ver todas | Escribir en la mesa | No |
+| Buscar en toda la campaña | Sí | Sí | No |
+| Relojes de la campaña | Sí | Sí | No |
+| Copiar a otra campaña y duplicar | **Sí, aquí** | No | No |
+| Notas de la mesa | Ver todas, buscar y borrar | Escribir, buscar y borrar | No |
 | Jugadores e invitaciones | **Sí, aquí** | No | Unirse con el código |
 | Sincronizar | Sí | Sí | Sí |
 

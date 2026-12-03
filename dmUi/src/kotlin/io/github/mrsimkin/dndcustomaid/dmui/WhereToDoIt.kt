@@ -36,7 +36,10 @@ internal val WHERE_TO_DO_IT: List<WhereRow> = listOf(
     WhereRow("Ver la hoja y guardarla en PDF", "Sí", "Sí", "Sí"),
     WhereRow("Handouts y mapas", "Preparar y enviar", "Enviar", "Recibir"),
     WhereRow("Reglas del SRD y tu homebrew", "Sí", "Sí", "Sí"),
-    WhereRow("Notas de la mesa", "Ver todas", "Escribir", "No"),
+    WhereRow("Buscar en toda la campaña", "Sí", "Sí", "No"),
+    WhereRow("Relojes de la campaña", "Sí", "Sí", "No"),
+    WhereRow("Copiar a otra campaña y duplicar", "Sí", "No", "No"),
+    WhereRow("Notas de la mesa", "Ver todas, buscar y borrar", "Escribir, buscar y borrar", "No"),
     WhereRow("Jugadores e invitaciones", "Sí", "No", "Unirse"),
     WhereRow("Sincronizar", "Sí", "Sí", "Sí"),
 )
