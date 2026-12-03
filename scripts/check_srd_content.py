@@ -91,13 +91,73 @@ def check_rules() -> dict[str, list[str]]:
     return problems
 
 
+# The fifteen conditions the Combat Desk offers (shared/dm/Combat.kt, COMBAT_CONDITIONS).
+CONDITIONS = [
+    "Agarrado", "Apresado", "Asustado", "Aturdido", "Cansancio", "Cegado", "Derribado", "Ensordecido",
+    "Envenenado", "Hechizado", "Incapacitado", "Inconsciente", "Invisible", "Paralizado", "Petrificado",
+]
+
+
+def opens_condition(line: str, name: str) -> bool:
+    """A condition's block opens as a heading, as a heading glued to the line above, or, in 5.2.1,
+    with «Mientras tengas el estado de <nombre>…»."""
+    clean = line.strip().lower()
+    low = name.lower()
+    if clean == low:
+        return True
+    if clean.endswith(low):
+        return True
+    return clean.startswith("mientras") and f"estado de {low}" in clean
+
+
+def check_conditions() -> dict[str, list[str]]:
+    """Point 11, at the table: «Paralizado» must mean something when the DM taps it.
+
+    The Desk reads the «Estados» card of the quick reference. Two things go wrong in text pulled
+    out of a PDF: a condition is missing altogether, or its heading ends up glued to the end of the
+    line above («… realizadas por Derribado»), which also means that line lost its ending.
+    """
+    missing: list[str] = []
+    glued: list[str] = []
+    short: list[str] = []
+    reference = load("quick_reference_es.json")
+    card = next((c for c in reference.get("cards", []) if c.get("id") == "estados"), None)
+    if card is None:
+        return {"estados sin tarjeta en la referencia rápida": ["quick_reference_es.json"]}
+
+    for version, sections in card.get("versions", {}).items():
+        text = "\n".join(s.get("text", "") for s in sections)
+        lines = text.splitlines()
+        for name in CONDITIONS:
+            start = next((i for i, line in enumerate(lines) if opens_condition(line, name)), None)
+            if start is None:
+                missing.append(f"{name} ({version})")
+                continue
+            heading_only = lines[start].strip().lower().endswith(name.lower())
+            if heading_only and lines[start].strip().lower() != name.lower():
+                glued.append(f"{name} ({version})")
+            body = []
+            for line in lines[start + 1:]:
+                if any(opens_condition(line, other) for other in CONDITIONS):
+                    break
+                body.append(line)
+            if len("\n".join(body).strip()) < 40:
+                short.append(f"{name} ({version})")
+
+    return {
+        "estados sin texto en el SRD": missing,
+        "estados con el título pegado a la línea anterior": glued,
+        "estados con texto demasiado corto": short,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Revisa lo que se sacó del SRD y dice qué quedó incompleto.")
     parser.add_argument("--update-baseline", action="store_true", help="Guarda las cuentas actuales como referencia.")
     parser.add_argument("--show", type=int, default=6, help="Cuántos nombres mostrar por problema.")
     arguments = parser.parse_args()
 
-    problems = {**check_monsters(), **check_rules()}
+    problems = {**check_monsters(), **check_rules(), **check_conditions()}
     counts = {name: len(items) for name, items in problems.items()}
 
     print("Revisión del contenido del SRD")

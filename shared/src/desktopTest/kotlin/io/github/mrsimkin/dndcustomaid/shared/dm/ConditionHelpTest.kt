@@ -11,20 +11,31 @@ import kotlin.test.assertTrue
  * already carries the SRD, so it can show the text instead of making them look it up.
  */
 class ConditionHelpTest {
-    private val card: String by lazy {
+    private fun card(version: SrdVersion): String {
         val file = File("../androidApp/src/main/assets/srd/quick_reference_es.json")
         assertTrue(file.exists(), "falta ${file.absolutePath}")
-        parseSrdQuickReference(file.readText())
+        return parseSrdQuickReference(file.readText())
             .cards.first { it.id == "estados" }
-            .sections(SrdVersion.SRD_5_1)
+            .sections(version)
             .joinToString("\n") { it.text }
     }
 
+    private val card: String by lazy { card(SrdVersion.SRD_5_1) }
+
     @Test
-    fun everyConditionOfTheDeskHasItsTextInTheSrd() {
-        val help = conditionHelp(card)
-        val missing = COMBAT_CONDITIONS.filter { it !in help }
-        assertEquals(emptyList(), missing, "estados sin texto en el SRD")
+    fun everyConditionOfTheDeskHasItsTextInBothEditions() {
+        SrdVersion.entries.forEach { version ->
+            val help = conditionHelp(card(version))
+            val missing = COMBAT_CONDITIONS.filter { it !in help }
+            assertEquals(emptyList(), missing, "estados sin texto en el SRD ${version.key}")
+        }
+    }
+
+    @Test
+    fun theEditionWithoutHeadingsKeepsItsOpeningLine() {
+        val grabbed = conditionHelp(card(SrdVersion.SRD_5_2_1), "Agarrado")!!
+        assertTrue(grabbed.startsWith("Mientras tengas el estado de agarrado", ignoreCase = true), grabbed.take(80))
+        assertTrue(!grabbed.contains("estado de apresado", ignoreCase = true), "se metió el estado siguiente")
     }
 
     @Test

@@ -29,3 +29,18 @@ python scripts/check_srd_content.py --update-baseline
   - «Mosca gigante» (5e) quedó sin valor de desafío porque su ficha se corta contra la entrada siguiente del documento.
 
   Estos cinco están en la referencia. Se revisan cuando se retome la extracción de monstruos; mientras tanto, la revisión avisa si aparecen más.
+
+## Lo que encontró la segunda pasada (03-12-2026): los estados
+
+La Mesa de Combate ahora muestra lo que hace cada estado leyendo el SRD que trae la App, así que la revisión automática también mira la tarjeta «Estados» de las dos ediciones: que los quince estados estén, que cada uno tenga texto y que su título no se haya pegado a la línea anterior.
+
+Las dos ediciones escriben los estados de forma distinta, y la App lee las dos:
+
+- **5.1** pone el nombre solo en una línea, como título.
+- **5.2.1** no usa títulos: cada bloque empieza con «Mientras tengas el estado de …».
+
+**Aviso que queda abierto, y que es del PDF, no de la App:** en **5.1, «Derribado»** quedó pegado al final de la línea anterior, y esa línea —el segundo punto de **«Cegado»**— perdió su final:
+
+> «• Las tiradas de ataque contra la criatura tienen ventaja y las tiradas de ataque realizadas por **Derribado**»
+
+Falta el final de la frase de «Cegado». No lo completo yo: sería inventar texto del SRD. Queda en la referencia para que la revisión avise si aparecen más casos, y se repara cuando se retome la extracción (o cuando el propietario confirme la frase contra su PDF). El texto de «Derribado» en sí se lee bien, y en 5.2.1 ninguno de los dos estados tiene el problema.
