@@ -98,6 +98,9 @@ class DesktopSceneManagerController(
     /** Owner's J (2026-11-20): the scene and everything that runs with it, to print at once. */
     internal val tableCards = TableCardBundle(database)
 
+    /** What a scene names in its text and does not link yet (Windows walk of 2026-12-03). */
+    internal val mentions = io.github.mrsimkin.dndcustomaid.shared.content.SceneMentions(database)
+
     fun personalOwnerAccountId(): Uuid? {
         val activeCampaignId = campaignRepository.activeCampaign()?.id
         val campaignIds = buildList {
@@ -298,6 +301,8 @@ internal fun DesktopSceneManagerScreen(
             } else {
                 SceneEditor(
                     tableCards = controller.tableCards::forScene,
+                    unlinkedMentions = controller.mentions::unlinked,
+                    linkMentions = controller.mentions::linkAll,
                     onMessage = { statusMessage = it },
                     onChanged = { refresh() },
                     onDelete = {
@@ -396,6 +401,9 @@ private fun SceneEditor(
     content: SceneContent,
     /** Owner's J: the scene and everything that runs with it. */
     tableCards: (Uuid) -> List<TableCard>,
+    /** What the scene names and does not link, and the tap that links it. */
+    unlinkedMentions: (Uuid) -> List<io.github.mrsimkin.dndcustomaid.shared.content.SceneMention>,
+    linkMentions: (Uuid) -> List<io.github.mrsimkin.dndcustomaid.shared.content.SceneMention>,
     draft: SceneDraft,
     activeCampaign: Campaign?,
     onDraftChange: (SceneDraft) -> Unit,
@@ -435,6 +443,35 @@ private fun SceneEditor(
                 )
                 DeleteContentButton(name = draft.displayName, what = "esta escena", onDelete = onDelete)
                 Button(onClick = onSave, enabled = draft.displayName.isNotBlank()) { Text("Guardar") }
+            }
+        }
+
+        item {
+            // Windows walk of 2026-12-03: the owner's scenes name PNJ and places without linking them.
+            var linkVersion by remember(content.item.identity.id) { mutableStateOf(0) }
+            val pending = remember(content.item.identity.id, linkVersion) { unlinkedMentions(content.item.identity.id) }
+            if (pending.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            "La escena nombra a " + pending.take(4).joinToString(", ") { it.name } +
+                                (if (pending.size > 4) " y ${pending.size - 4} más" else "") +
+                                ", pero no los enlaza.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(onClick = {
+                            val linked = linkMentions(content.item.identity.id)
+                            onMessage("Enlazados a la escena: " + linked.joinToString(", ") { it.name } + ".")
+                            linkVersion += 1
+                            onChanged()
+                        }) { Text("Enlazarlos") }
+                    }
+                }
             }
         }
 
