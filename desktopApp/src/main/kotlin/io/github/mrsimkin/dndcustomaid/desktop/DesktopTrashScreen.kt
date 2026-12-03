@@ -113,6 +113,7 @@ private fun familyLabel(family: ReusableContentFamily): String = when (family) {
     ReusableContentFamily.PACKAGE -> "Paquete"
     ReusableContentFamily.HOMEBREW_RULE -> "Regla de la casa"
     ReusableContentFamily.RULES_ENTRY -> "Regla"
+    ReusableContentFamily.CLOCK -> "Reloj"
 }
 
 private fun spanishDate(epochSeconds: Long): String = formatPcEpoch(epochSeconds)

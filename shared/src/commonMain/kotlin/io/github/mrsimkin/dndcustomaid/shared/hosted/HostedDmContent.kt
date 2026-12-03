@@ -22,6 +22,8 @@ import io.github.mrsimkin.dndcustomaid.shared.content.ContentLinksRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.NoteContentRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.DungeonContentRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.DungeonPayload
+import io.github.mrsimkin.dndcustomaid.shared.content.ClockContentRepository
+import io.github.mrsimkin.dndcustomaid.shared.content.ClockPayload
 import io.github.mrsimkin.dndcustomaid.shared.content.NotePayload
 import io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily
 import io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentItem
@@ -250,6 +252,7 @@ class DmContentSnapshotCodec(
     private val creatures = CreatureContentRepository(database, reusableContent)
     private val npcs = NpcContentRepository(database, reusableContent)
     private val rules = HomebrewRuleContentRepository(database, reusableContent)
+    private val clocks = ClockContentRepository(database, reusableContent)
     private val places = PlaceContentRepository(database, reusableContent)
     private val zones = ZoneContentRepository(database, reusableContent)
     private val encounters = EncounterContentRepository(database, reusableContent)
@@ -284,6 +287,7 @@ class DmContentSnapshotCodec(
             ReusableContentFamily.NOTE -> encode(NotePayload.serializer(), notes.payload(id))
             ReusableContentFamily.DUNGEON -> encode(DungeonPayload.serializer(), dungeons.payload(id) ?: DungeonPayload())
             ReusableContentFamily.RULES_ENTRY -> encode(io.github.mrsimkin.dndcustomaid.shared.content.RulesEntryPayload.serializer(), rulesEntries.payload(id))
+            ReusableContentFamily.CLOCK -> encode(ClockPayload.serializer(), clocks.payload(id))
         }.withLinks(links.links(id))
         val provenance = item.identity.provenance?.let {
             val (kind, ref) = encodeScope(it.sourceScope)
@@ -411,6 +415,7 @@ class DmContentSnapshotCodec(
         ReusableContentFamily.NOTE -> roundTrip(NotePayload.serializer(), payload)
         ReusableContentFamily.DUNGEON -> roundTrip(DungeonPayload.serializer(), payload)
         ReusableContentFamily.RULES_ENTRY -> roundTrip(io.github.mrsimkin.dndcustomaid.shared.content.RulesEntryPayload.serializer(), payload)
+        ReusableContentFamily.CLOCK -> roundTrip(ClockPayload.serializer(), payload)
     }
 
     private fun writePayload(family: ReusableContentFamily, id: Uuid, payload: JsonObject) {
@@ -451,6 +456,9 @@ class DmContentSnapshotCodec(
             }
             ReusableContentFamily.RULES_ENTRY -> json.decodeFromJsonElement(io.github.mrsimkin.dndcustomaid.shared.content.RulesEntryPayload.serializer(), payload).let {
                 rulesEntries.updatePayloadRow(id, it)
+            }
+            ReusableContentFamily.CLOCK -> json.decodeFromJsonElement(ClockPayload.serializer(), payload).let {
+                if (clocks.payload(id) == null) clocks.insertPayload(id, it) else clocks.updatePayloadRow(id, it)
             }
         }
     }

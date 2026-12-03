@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.mrsimkin.dndcustomaid.shared.campaign.Campaign
 import io.github.mrsimkin.dndcustomaid.shared.content.NoteContent
+import io.github.mrsimkin.dndcustomaid.shared.content.ClockContentRepository
+import io.github.mrsimkin.dndcustomaid.shared.content.ClockPayload
 import io.github.mrsimkin.dndcustomaid.shared.content.NoteContentRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.NoteContextKind
 import io.github.mrsimkin.dndcustomaid.shared.content.NotePayload
@@ -162,16 +165,38 @@ internal fun ClocksPanel(campaign: Campaign, database: AppDatabase, version: Int
     val platform = LocalDmPlatform.current
     val context = LocalDeskContext.current.value
     val dungeonRepo = remember { DmDungeonRepository(database) }
-    val campaignClocks = remember(campaign.id) { CampaignClocks(platform.store, campaign.id) }
+    val clockRepo = remember { ClockContentRepository(database) }
     var dungeons by remember(campaign.id, version) { mutableStateOf(dungeonRepo.list(campaign.id).filter { !it.ended }) }
-    var owned by remember(campaign.id) { mutableStateOf(campaignClocks.list()) }
+    var ownVersion by remember(campaign.id) { mutableStateOf(0) }
+    // 2026-12-03: clocks used to live in this device's settings. The ones already there move into
+    // the campaign the first time this panel opens, so nothing of the DM's is lost.
+    LaunchedEffect(campaign.id) {
+        val old = CampaignClocks(platform.store, campaign.id)
+        val waiting = old.list()
+        if (waiting.isNotEmpty()) {
+            waiting.forEach { item ->
+                runCatching {
+                    clockRepo.create(
+                        campaignId = campaign.id,
+                        name = item.clock.name,
+                        payload = ClockPayload(segments = item.clock.segments, filled = item.clock.filled, owner = item.owner),
+                        nowEpochSeconds = nowEpochSeconds(),
+                    )
+                }
+            }
+            old.save(emptyList())
+            ownVersion += 1
+            onChanged()
+        }
+    }
+    val owned = remember(campaign.id, version, ownVersion) { clockRepo.listCampaign(campaign.id) }
     var name by remember { mutableStateOf("") }
     var segments by remember { mutableStateOf(4) }
     var toPlace by remember(context) { mutableStateOf(context?.kind == NoteContextKind.PLACE || context?.kind == NoteContextKind.ZONE) }
 
-    fun saveOwned(next: List<CampaignClocks.Owned>) {
-        campaignClocks.save(next)
-        owned = next
+    fun changed() {
+        ownVersion += 1
+        onChanged()
     }
 
     Column(modifier = Modifier.fillMaxSize().dmScroll().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -188,11 +213,16 @@ internal fun ClocksPanel(campaign: Campaign, database: AppDatabase, version: Int
                 }
             }
         }
-        owned.groupBy { it.owner }.forEach { (owner, clocks) ->
+        owned.groupBy { it.payload.owner.ifBlank { "Campaña" } }.forEach { (owner, clocks) ->
             Text(owner, style = MaterialTheme.typography.titleSmall)
             clocks.forEach { item ->
-                fun tick(delta: Int) = saveOwned(owned.map { if (it.clock.id == item.clock.id) it.copy(clock = it.clock.copy(filled = (it.clock.filled + delta).coerceIn(0, it.clock.segments))) else it })
-                ClockRow(item.clock, onMinus = { tick(-1) }, onPlus = { tick(1) }, onRemove = { saveOwned(owned.filter { it.clock.id != item.clock.id }) })
+                val id = item.item.identity.id
+                ClockRow(
+                    DungeonClock(id, item.item.displayName, item.payload.segments, item.payload.filled, perTurn = false),
+                    onMinus = { clockRepo.tick(id, -1, nowEpochSeconds()); changed() },
+                    onPlus = { clockRepo.tick(id, 1, nowEpochSeconds()); changed() },
+                    onRemove = { clockRepo.tombstone(id, item.item.identity.revision, nowEpochSeconds()); changed() },
+                )
             }
         }
         if (owned.isEmpty() && dungeons.all { it.clocks.isEmpty() }) Text("Todavía no hay relojes.", style = MaterialTheme.typography.bodySmall)
@@ -210,9 +240,14 @@ internal fun ClocksPanel(campaign: Campaign, database: AppDatabase, version: Int
         }
         Button(enabled = name.isNotBlank(), onClick = {
             val owner = if (toPlace && context != null) context.label else "Campaña"
-            saveOwned(owned + CampaignClocks.Owned(DungeonClock(Uuid.random(), name.trim(), segments, perTurn = false), owner))
+            clockRepo.create(campaign.id, name.trim(), ClockPayload(segments = segments, owner = owner), nowEpochSeconds())
             name = ""
+            changed()
         }) { Text("Agregar reloj") }
-        Text("Los relojes de un dungeon avanzan +1 por turno desde la Mesa de Dungeon. Ninguno aplica consecuencias.", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "Los relojes de la campaña son de la campaña: viajan a la App de PC al sincronizar. " +
+                "Los de un dungeon avanzan +1 por turno desde la Mesa de Dungeon. Ninguno aplica consecuencias.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }

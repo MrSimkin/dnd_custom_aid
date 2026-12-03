@@ -18,6 +18,8 @@ enum class ReusableContentFamily {
     NOTE,
     DUNGEON,
     RULES_ENTRY,
+    /** The campaign's clocks (2026-12-03): what is coming, counted in parts. */
+    CLOCK,
 }
 
 @Serializable
