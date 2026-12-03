@@ -301,6 +301,7 @@ internal fun DesktopZoneManagerScreen(
                 }
             } else {
                 ZoneEditor(
+                    onMessage = { statusMessage = it },
                     content = selected,
                     encounters = controller.linkedEncounters(selected.item.identity.id),
                     participantName = controller::participantName,
@@ -390,6 +391,7 @@ private fun ZoneList(
 @Composable
 private fun ZoneEditor(
     content: ZoneContent,
+    onMessage: (String) -> Unit,
     encounters: List<io.github.mrsimkin.dndcustomaid.shared.content.EncounterContent>,
     participantName: (Uuid?) -> String?,
     draft: ZoneDraft,
@@ -412,6 +414,8 @@ private fun ZoneEditor(
                 if (content.item.identity.scope is ContentScope.Personal && activeCampaign != null) {
                     Button(onClick = onCopyToCampaign) { Text("Traer a esta campaña") }
                 }
+                // Critical review, points 4 and 6: reusing between campaigns is a copy, not a shared object.
+                CopyToCampaignButton(content.item, onMessage)
                 Button(onClick = onSave, enabled = draft.displayName.isNotBlank()) { Text("Guardar") }
             }
         }

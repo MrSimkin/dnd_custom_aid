@@ -355,6 +355,7 @@ internal fun DesktopEncounterManagerScreen(
                 }
             } else {
                 EncounterEditor(
+                    onMessage = { statusMessage = it },
                     partyLevels = partyLevels,
                     challengeRatings = challengeRatings,
                     onDelete = {
@@ -481,6 +482,7 @@ internal fun DesktopDifficultyLine(verdict: EncounterDifficultyVerdict) {
 @Composable
 private fun EncounterEditor(
     content: EncounterContent,
+    onMessage: (String) -> Unit,
     partyLevels: List<Int>,
     challengeRatings: Map<Uuid, String>,
     draft: EncounterDraft,
@@ -508,6 +510,8 @@ private fun EncounterEditor(
                 if (content.item.identity.scope is ContentScope.Personal && activeCampaign != null) {
                     Button(onClick = onCopyToCampaign) { Text("Traer a esta campaña") }
                 }
+                // Critical review, points 4 and 6: reusing between campaigns is a copy, not a shared object.
+                CopyToCampaignButton(content.item, onMessage)
                 DeleteContentButton(name = draft.displayName, what = "este encuentro", onDelete = onDelete)
                 Button(
                     onClick = onSave,

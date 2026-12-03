@@ -421,6 +421,8 @@ private fun SceneEditor(
                 if (content.item.identity.scope is ContentScope.Personal && activeCampaign != null) {
                     Button(onClick = onCopyToCampaign) { Text("Traer a esta campaña") }
                 }
+                // Critical review, points 4 and 6: reusing between campaigns is a copy, not a shared object.
+                CopyToCampaignButton(content.item, onMessage)
                 TableCardPdfButton(card = sceneTableCard(content), onMessage = onMessage)
                 TableCardsPdfButton(
                     name = content.item.displayName,

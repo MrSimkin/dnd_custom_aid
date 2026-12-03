@@ -85,6 +85,9 @@ internal class DesktopContentLinksController(
     private val reusable = ReusableContentRepository(database)
     private val links = ContentLinksRepository(database)
 
+    /** «Copiar a otra campaña» (critical review, points 4 and 6). */
+    val copies = io.github.mrsimkin.dndcustomaid.shared.content.ContentCopy(database)
+
     fun links(id: Uuid): ContentLinks = links.links(id)
 
     fun save(id: Uuid, value: ContentLinks) = links.save(id, value)

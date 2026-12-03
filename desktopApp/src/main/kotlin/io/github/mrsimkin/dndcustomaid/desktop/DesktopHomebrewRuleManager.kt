@@ -286,6 +286,7 @@ internal fun HomebrewRuleManagerScreen(
                 }
             } else {
                 HomebrewRuleEditor(
+                    onMessage = { statusMessage = it },
                     content = selected,
                     draft = requireNotNull(draft),
                     activeCampaign = activeCampaign,
@@ -371,6 +372,7 @@ private fun HomebrewRuleList(
 @Composable
 private fun HomebrewRuleEditor(
     content: HomebrewRuleContent,
+    onMessage: (String) -> Unit,
     draft: HomebrewRuleDraft,
     activeCampaign: Campaign?,
     onDraftChange: (HomebrewRuleDraft) -> Unit,
@@ -391,6 +393,8 @@ private fun HomebrewRuleEditor(
                 if (content.item.identity.scope is ContentScope.Personal && activeCampaign != null) {
                     Button(onClick = onCopyToCampaign) { Text("Traer a esta campaña") }
                 }
+                // Critical review, points 4 and 6: reusing between campaigns is a copy, not a shared object.
+                CopyToCampaignButton(content.item, onMessage)
                 Button(onClick = onSave, enabled = draft.displayName.isNotBlank()) { Text("Guardar") }
             }
         }

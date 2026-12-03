@@ -422,6 +422,7 @@ private fun CreatureEditor(
                     scopeLabel(content).takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
                 TableCardPdfButton(card = creatureTableCard(content), onMessage = onMessage)
+                CopyToCampaignButton(content.item, onMessage)
                 DeleteContentButton(name = draft.displayName, what = "esta criatura", onDelete = onDelete)
                 Button(onClick = onSave) { Text("Guardar") }
                 if (content.item.identity.scope is ContentScope.Personal) {
