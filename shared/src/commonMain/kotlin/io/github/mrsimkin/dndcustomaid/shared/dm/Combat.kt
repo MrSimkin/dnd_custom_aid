@@ -95,6 +95,8 @@ data class Combatant(
     val currentHp: Int? = null,
     /** Optional PC HP note for reference (P11); never required, never touches the PC sheet. */
     val pcHpNote: String = "",
+    /** «PV temporales» (PRODUCT §10.4): a shield damage eats first, never healed, never over max. */
+    val temporaryHp: Int = 0,
     val initiative: Int? = null,
     val conditions: List<String> = emptyList(),
     val concentrating: Boolean = false,
@@ -533,9 +535,31 @@ object CombatEngine {
         },
     )
 
+    /**
+     * Damage eats the temporary hit points first (PRODUCT §10.4), and only what is left reaches
+     * the real ones. Temporary points are never healed back and never go over the maximum: they
+     * are a shield that breaks.
+     */
     fun damage(doc: CombatDocument, id: Uuid, amount: Int): CombatDocument = update(doc, id) { c ->
-        val hp = c.currentHp ?: return@update c
-        c.copy(currentHp = maxOf(0, hp - maxOf(0, amount)))
+        val blow = maxOf(0, amount)
+        val shield = maxOf(0, c.temporaryHp)
+        val absorbed = minOf(shield, blow)
+        val hp = c.currentHp ?: return@update c.copy(temporaryHp = shield - absorbed)
+        c.copy(temporaryHp = shield - absorbed, currentHp = maxOf(0, hp - (blow - absorbed)))
+    }
+
+    /** «PV temporales»: a new shield replaces the one it has, it never adds to it. */
+    fun setTemporaryHp(doc: CombatDocument, id: Uuid, value: Int): CombatDocument =
+        update(doc, id) { it.copy(temporaryHp = value.coerceIn(0, 999)) }
+
+    /**
+     * What the DM must remember when someone concentrating takes damage: the saving throw is
+     * Constitution against 10, or half the damage when that is more (PRODUCT §10.4 — a reminder,
+     * never an automatic roll). Null when there is nothing to remember.
+     */
+    fun concentrationCheck(combatant: Combatant, damage: Int): Int? {
+        if (!combatant.concentrating || damage <= 0) return null
+        return maxOf(10, damage / 2)
     }
 
     fun heal(doc: CombatDocument, id: Uuid, amount: Int, maxHp: Int?): CombatDocument = update(doc, id) { c ->

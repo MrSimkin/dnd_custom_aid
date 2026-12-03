@@ -183,6 +183,8 @@ internal fun LiveTarget(
 ) {
     val effective = c.effective(sources.packagesById)
     var amount by remember(c.id) { mutableStateOf("") }
+    // PRODUCT §10.4: what the DM must remember after a blow, until they say «Listo».
+    var reminder by remember(c.id) { mutableStateOf<String?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(c.label, style = MaterialTheme.typography.titleLarge, textDecoration = if (c.defeated) TextDecoration.LineThrough else null)
@@ -204,7 +206,7 @@ internal fun LiveTarget(
         TextFieldSmall(c.pcHpNote, "PV (nota, opcional)", 220) { onChangeQuiet(CombatEngine.setPcHpNote(doc, c.id, it)) }
     } else {
         Text(
-            "${c.currentHp ?: "—"} / ${effective.maxHp ?: "—"} PV",
+            "${c.currentHp ?: "—"} / ${effective.maxHp ?: "—"} PV" + if (c.temporaryHp > 0) "  +${c.temporaryHp} temp" else "",
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = if (c.currentHp == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
@@ -219,9 +221,23 @@ internal fun LiveTarget(
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextFieldSmall(amount, "Número", 90, numeric = true) { amount = it.filter(Char::isDigit).take(4) }
-            TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.damage(doc, c.id, it)) }; amount = "" }) { Text("Daño") }
+            TextButton(enabled = amount.isNotEmpty(), onClick = {
+                amount.toIntOrNull()?.let { hit ->
+                    // PRODUCT §10.4: the App reminds, it never rolls the saving throw.
+                    CombatEngine.concentrationCheck(c, hit)?.let { dc ->
+                        reminder = "${c.label} estaba concentrada: salvación de Constitución CD $dc."
+                    }
+                    onChange(CombatEngine.damage(doc, c.id, hit))
+                }
+                amount = ""
+            }) { Text("Daño") }
             TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.heal(doc, c.id, it, effective.maxHp)) }; amount = "" }) { Text("Curar") }
             TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.setCurrentHp(doc, c.id, it)) }; amount = "" }) { Text("Fijar PV") }
+            TextButton(enabled = amount.isNotEmpty(), onClick = { amount.toIntOrNull()?.let { onChange(CombatEngine.setTemporaryHp(doc, c.id, it)) }; amount = "" }) { Text("PV temp") }
+        }
+        reminder?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = { reminder = null }) { Text("Listo") }
         }
     }
     Text("Estados", style = MaterialTheme.typography.titleSmall)
