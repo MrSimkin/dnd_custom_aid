@@ -610,7 +610,7 @@ private fun RelatedColumn(index: SceneIndex, id: Uuid, onOpen: (Uuid) -> Unit) {
             val zones = index.zonesOf(npc)
             if (places.isNotEmpty() || zones.isNotEmpty()) SectionLabel("Dónde está")
             places.forEach { p ->
-                WalkLine("📍 ${p.item.displayName}", index.pathOf(p.item.identity.id), 0, false) { onOpen(p.item.identity.id) }
+                WalkLine("📍 ${p.item.displayName}", whereSubtitle(index, p.item.identity.id), 0, false) { onOpen(p.item.identity.id) }
             }
             zones.forEach { z ->
                 WalkLine("📍 ${z.item.displayName}", z.payload.summary, 0, false) { onOpen(z.item.identity.id) }
@@ -635,7 +635,7 @@ private fun RelatedColumn(index: SceneIndex, id: Uuid, onOpen: (Uuid) -> Unit) {
                 next.forEach { WalkLine("→ ${it.item.displayName}", it.payload.purpose, 0, false) { onOpen(it.item.identity.id) } }
             }
             (index.links(scene.item.identity.id).placeIds + index.links(scene.item.identity.id).zoneIds).forEach { where ->
-                WalkLine("📍 ${index.nameOf(where).orEmpty()}", index.pathOf(where), 0, false) { onOpen(where) }
+                WalkLine("📍 ${index.nameOf(where).orEmpty()}", whereSubtitle(index, where), 0, false) { onOpen(where) }
             }
         }
     }
@@ -773,3 +773,17 @@ private val naturalNameOrder: Comparator<Pair<Uuid, String>> = compareBy<Pair<Uu
     { Regex("""^\s*(\d+)""").find(it.second)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE },
     { it.second.lowercase() },
 )
+
+/**
+ * The line under a place in «Relacionado». Windows walk of 2026-12-03: a place outside any zone has
+ * a path that is just its own name, so it read «Las Cortinas de Vapor / Las Cortinas de Vapor». Its
+ * path only helps when it says more than the name; otherwise its own summary does.
+ */
+private fun whereSubtitle(index: SceneIndex, id: Uuid): String {
+    val name = index.nameOf(id).orEmpty()
+    val path = index.pathOf(id)
+    if (path.isNotBlank() && path != name) return path
+    index.place(id)?.let { place -> return place.payload.summary.ifBlank { place.payload.function } }
+    index.zone(id)?.let { zone -> return zone.payload.summary }
+    return ""
+}
