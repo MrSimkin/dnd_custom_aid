@@ -68,6 +68,16 @@ internal fun HandoutStrip(
     if (handouts.isEmpty()) {
         Text("Todavía no hay handouts ni mapas en este aparato.", style = MaterialTheme.typography.bodyMedium)
     } else {
+        // At the table a scene often hands out three things at once; one by one is three waits.
+        val sendable = handouts.filter {
+            it.payload.visibility == HandoutVisibility.PLAYER_SAFE && !it.payload.sharedWithPlayers
+        }
+        if (onShare != null && sendable.size > 1) {
+            TextButton(
+                onClick = { sendable.forEach { onShare(it, true) } },
+                modifier = Modifier.handCursor(),
+            ) { Text("📤 Enviar los ${sendable.size} que faltan") }
+        }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
