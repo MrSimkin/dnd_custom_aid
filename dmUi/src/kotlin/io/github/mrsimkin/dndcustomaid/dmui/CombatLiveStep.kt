@@ -1,6 +1,7 @@
 package io.github.mrsimkin.dndcustomaid.dmui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import io.github.mrsimkin.dndcustomaid.shared.dm.SrdVersion
+import io.github.mrsimkin.dndcustomaid.shared.dm.conditionHelp
+import io.github.mrsimkin.dndcustomaid.shared.dm.parseSrdQuickReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -252,6 +258,10 @@ internal fun LiveTarget(
         FilterChip(selected = c.concentrating, onClick = { onChange(CombatEngine.setConcentrating(doc, c.id, !c.concentrating)) }, label = { Text("Concentración") })
         FilterChip(selected = c.defeated, onClick = { onChange(CombatEngine.setDefeated(doc, c.id, !c.defeated)) }, label = { Text("Derrotado") })
     }
+    // PRODUCT §10.4: at the table «Paralizado» has to mean something without leaving the Desk.
+    if (c.conditions.isNotEmpty()) {
+        ConditionHelpSection(c.conditions)
+    }
     if (c.kind != CombatantKind.PC) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = { onEdit(c.id, false) }) { Text("Editar esta criatura") }
@@ -327,4 +337,39 @@ internal fun CreatureGuide(c: Combatant, sources: CombatSources, fullBlock: Bool
     part("Acciones adicionales", base.bonusActions)
     part("Reacciones", base.reactions)
     part("Acciones legendarias", base.legendaryActions)
+}
+
+/** What the marked conditions do, in the SRD's own words (PRODUCT §10.4, a reminder at the table). */
+@Composable
+private fun ConditionHelpSection(conditions: List<String>) {
+    val platform = LocalDmPlatform.current
+    var open by remember { mutableStateOf(false) }
+    var card by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(open) {
+        if (open && card == null) {
+            card = withContext(Dispatchers.Default) {
+                runCatching {
+                    parseSrdQuickReference(platform.readSrd("quick_reference_es.json"))
+                        .cards.first { it.id == "estados" }
+                        .sections(SrdVersion.SRD_5_1)
+                        .joinToString("\n") { it.text }
+                }.getOrDefault("")
+            }
+        }
+    }
+    TextButton(onClick = { open = !open }) { Text(if (open) "▾ Qué hacen estos estados" else "▸ Qué hacen estos estados") }
+    if (!open) return
+    val text = card
+    if (text == null) {
+        Text("Leyendo el SRD…", style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    conditions.forEach { condition ->
+        Text(condition, style = MaterialTheme.typography.titleSmall)
+        Text(
+            conditionHelp(text, condition) ?: "El SRD que trae la App no describe este estado.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    Text("SRD 5.1, CC BY 4.0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
