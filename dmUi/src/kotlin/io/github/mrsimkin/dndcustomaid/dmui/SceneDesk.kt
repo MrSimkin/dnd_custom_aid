@@ -57,6 +57,9 @@ import io.github.mrsimkin.dndcustomaid.shared.content.ZoneContent
 import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
 import io.github.mrsimkin.dndcustomaid.shared.dm.NpcGrouping
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneEntry
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import io.github.mrsimkin.dndcustomaid.shared.content.ContentLinksRepository
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneEntryKind
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneFilter
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneIndex
@@ -109,7 +112,9 @@ internal fun SceneDesk(campaign: Campaign, database: AppDatabase, mediaBlobs: Me
     val platform = LocalDmPlatform.current
     val prefs = remember(campaign.id) { SceneDeskPreferences(platform.store, campaign.id) }
     val deskContext = LocalDeskContext.current
-    val index = remember(campaign.id, version) { SceneIndex.load(database, campaign.id) }
+    // Something changed here (a PNJ moved), so the desk reloads without waiting for a sync.
+    var ownVersion by remember(campaign.id) { mutableStateOf(0) }
+    val index = remember(campaign.id, version, ownVersion) { SceneIndex.load(database, campaign.id) }
     var mode by remember { mutableStateOf(SceneMode.SEARCH) }
     var walk by remember { mutableStateOf(WalkMode.ZONE) }
     var query by remember { mutableStateOf("") }
@@ -215,6 +220,18 @@ internal fun SceneDesk(campaign: Campaign, database: AppDatabase, mediaBlobs: Me
                     onTogglePin = { togglePin(shown) },
                     onMap = { mapId = it },
                     onBack = if (sheetHistory.isNotEmpty()) ::sheetBack else null,
+                    onMoveNpc = { npcId, placeId ->
+                        val links = ContentLinksRepository(database)
+                        val now = links.links(npcId)
+                        links.save(
+                            npcId,
+                            now.copy(
+                                placeIds = listOfNotNull(placeId).filter { index.place(it) != null },
+                                zoneIds = listOfNotNull(placeId).filter { index.zone(it) != null },
+                            ),
+                        )
+                        ownVersion += 1
+                    },
                 )
                 else -> Text(
                     "Busca o recorre a la izquierda y toca una ficha para abrirla aquí. Abrir una ficha no mueve al grupo.",
@@ -415,6 +432,8 @@ private fun EntrySheet(
     onTogglePin: () -> Unit,
     onMap: (Uuid) -> Unit,
     onBack: (() -> Unit)?,
+    /** At the table a PNJ moves: the place or zone they are in now, or null for «en ningún sitio». */
+    onMoveNpc: (Uuid, Uuid?) -> Unit,
 ) {
     val kind = index.kindOf(id) ?: return
     Column(modifier = Modifier.fillMaxSize().dmScroll().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -432,7 +451,7 @@ private fun EntrySheet(
             TextButton(onClick = onTogglePin) { Text(if (pinned) "📌 Soltar" else "📌 Fijar") }
         }
         when {
-            index.npc(id) != null -> NpcSheet(index, index.npc(id)!!, mediaBlobs, onOpen)
+            index.npc(id) != null -> NpcSheet(index, index.npc(id)!!, mediaBlobs, onOpen) { place -> onMoveNpc(id, place) }
             index.place(id) != null -> PlaceSheet(index, index.place(id)!!)
             index.zone(id) != null -> ZoneSheet(index.zone(id)!!)
             index.scene(id) != null -> SceneSheet(index, index.scene(id)!!, onOpen)
@@ -475,7 +494,13 @@ private fun PaperReference(refs: List<String>) {
 }
 
 @Composable
-private fun NpcSheet(index: SceneIndex, npc: NpcContent, mediaBlobs: MediaBlobStore, onOpen: (Uuid) -> Unit) {
+private fun NpcSheet(
+    index: SceneIndex,
+    npc: NpcContent,
+    mediaBlobs: MediaBlobStore,
+    onOpen: (Uuid) -> Unit,
+    onMove: (Uuid?) -> Unit,
+) {
     val p = npc.payload
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         index.portraitOf(npc)?.let { Thumbnail(it, mediaBlobs, 120) }
@@ -483,6 +508,7 @@ private fun NpcSheet(index: SceneIndex, npc: NpcContent, mediaBlobs: MediaBlobSt
             Text(p.conceptRole.ifBlank { "PNJ" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val where = index.whereIs(npc)
             if (where.isNotEmpty()) Text("📍 ${where.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall)
+            MoveNpcButton(index, onMove)
             val groups = index.links(npc.item.identity.id).groups
             if (groups.isNotEmpty()) Text("Grupo: ${groups.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
         }
@@ -711,3 +737,23 @@ private fun Hint(text: String) {
 
 private fun firstLine(text: String): String = text.trim().substringBefore('\n').substringBefore(". ").take(120)
 
+/**
+ * «Ahora está en…»: at the table a PNJ moves, and the DM should not have to open the App de PC to
+ * say so. It changes where they are, nothing else of the sheet.
+ */
+@Composable
+private fun MoveNpcButton(index: SceneIndex, onMove: (Uuid?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, modifier = Modifier.handCursor()) { Text("Ahora está en…") }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenuItem(text = { Text("En ningún sitio") }, onClick = { open = false; onMove(null) })
+        val targets = index.places.map { it.item.identity.id to it.item.displayName } +
+            index.zones.map { it.item.identity.id to it.item.displayName }
+        targets.sortedBy { it.second.lowercase() }.take(60).forEach { (targetId, name) ->
+            DropdownMenuItem(
+                text = { Text(name) },
+                onClick = { open = false; onMove(targetId) },
+            )
+        }
+    }
+}
