@@ -139,6 +139,25 @@ internal class DmWorkspacePreferences(private val store: DmKeyValueStore) {
 }
 
 
+/**
+ * What «Sincronizar» says on the tablet: first what is waiting, then when it last ran — the same
+ * words as the card of the App de PC (owner's D, 2026-11-20).
+ */
+internal fun syncRailText(database: AppDatabase, lastSync: Long): String {
+    val status = runCatching {
+        io.github.mrsimkin.dndcustomaid.shared.hosted.SyncStatusReader(database)
+            .status(lastSync.takeIf { it > 0L })
+    }.getOrNull() ?: return syncAgoText(lastSync)
+    val waiting = buildList {
+        if (status.pendingPcChanges > 0) add("${status.pendingPcChanges} PJ")
+        if (status.pendingDmChanges > 0) add("${status.pendingDmChanges} de Preparar")
+        if (status.differencesToDecide > 0) {
+            add(if (status.differencesToDecide == 1) "1 diferencia" else "${status.differencesToDecide} diferencias")
+        }
+    }
+    return if (waiting.isEmpty()) syncAgoText(lastSync) else waiting.joinToString(" · ") + " esperando"
+}
+
 internal fun syncAgoText(lastSync: Long): String {
     if (lastSync <= 0L) return "Sin sincronizar"
     val minutes = (nowEpochSeconds() - lastSync) / 60
@@ -420,7 +439,7 @@ private fun DmWorkspaceContent(
                         campaign = campaign,
                         desk = desk,
                         openCombats = openCombats,
-                        syncText = if (syncing) syncProgress ?: "Sincronizando…" else syncAgoText(lastSync),
+                        syncText = if (syncing) syncProgress ?: "Sincronizando…" else syncRailText(database, lastSync),
                         onOpen = ::open,
                         onNewCombat = ::newCombat,
                         onPanel = ::togglePanel,
@@ -438,7 +457,7 @@ private fun DmWorkspaceContent(
                         dungeonSubtitle = dungeonSubtitle,
                         desk = desk,
                         openCombats = openCombats,
-                        syncText = if (syncing) syncProgress ?: "Sincronizando…" else syncAgoText(lastSync),
+                        syncText = if (syncing) syncProgress ?: "Sincronizando…" else syncRailText(database, lastSync),
                         onOpen = ::open,
                         onNewCombat = ::newCombat,
                         onPanel = ::togglePanel,
