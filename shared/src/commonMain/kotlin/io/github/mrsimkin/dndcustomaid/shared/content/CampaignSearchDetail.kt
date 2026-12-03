@@ -19,6 +19,7 @@ data class CampaignSearchDetailLine(val label: String, val text: String)
 class CampaignSearchDetail(
     private val database: AppDatabase,
     private val content: ReusableContentRepository = ReusableContentRepository(database),
+    private val links: ContentLinksRepository = ContentLinksRepository(database),
 ) {
     private val npcs = NpcContentRepository(database, content)
     private val places = PlaceContentRepository(database, content)
@@ -36,6 +37,8 @@ class CampaignSearchDetail(
         ReusableContentFamily.NPC -> npcs.npc(id)?.payload?.let { payload ->
             listOf(
                 "Papel" to payload.conceptRole,
+                // At the table the first question about a PNJ is where they are.
+                "Dónde está" to whereIs(id),
                 "Cómo se ve" to payload.appearanceFirstImpression,
                 "Cómo se comporta" to payload.personalityManner,
                 "Quiere, teme, necesita" to payload.wantsFearsNeeds,
@@ -165,4 +168,15 @@ class CampaignSearchDetail(
         }
         else -> null
     }.orEmpty().filter { (_, text) -> text.isNotBlank() }.map { (label, text) -> CampaignSearchDetailLine(label, text) }
+
+    /** The places and zones of a PNJ, said from either side, by name. */
+    private fun whereIs(npcId: Uuid): String {
+        val all = links.all()
+        val own = all[npcId] ?: ContentLinks()
+        val reverse = all.filter { (_, value) -> npcId in value.npcIds }.keys
+        return (own.placeIds + own.zoneIds + reverse)
+            .distinct()
+            .mapNotNull { content.content(it)?.takeIf { item -> item.family == ReusableContentFamily.PLACE || item.family == ReusableContentFamily.ZONE }?.displayName }
+            .joinToString(" · ")
+    }
 }

@@ -71,10 +71,7 @@ internal class TableCardBundle(database: AppDatabase) {
             .joinToString("\n")
             .lowercase()
         return content.listCampaign(campaignId, io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily.NPC)
-            .filter { npc ->
-                val name = npc.displayName.trim()
-                name.split(Regex("\\s+")).size >= 2 && text.contains(name.lowercase())
-            }
+            .filter { npc -> io.github.mrsimkin.dndcustomaid.shared.content.SceneMentions.namedIn(text, npc.displayName) }
             .map { it.identity.id }
     }
 

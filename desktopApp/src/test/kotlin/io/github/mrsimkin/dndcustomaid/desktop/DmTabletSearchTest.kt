@@ -125,7 +125,8 @@ class DmTabletSearchTest {
 
         // The reading sheet itself, without a screen: nothing empty, and in the DM's order.
         val lines = CampaignSearchDetail(database).lines(barek.item.identity.id, ReusableContentFamily.NPC)
-        assertEquals(listOf("Papel", "Secretos (solo DM)"), lines.map { it.label })
+        assertEquals(listOf("Papel", "Dónde está", "Secretos (solo DM)"), lines.map { it.label })
+        assertEquals("Taller de la Serpiente", lines[1].text, "dónde está, dicho desde su propio enlace")
         assertEquals("Capataz de la serpiente", lines.first().text)
         handle.close()
     }
