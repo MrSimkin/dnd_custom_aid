@@ -57,6 +57,8 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
     var text by remember { mutableStateOf("") }
     var stickToCampaign by remember(context) { mutableStateOf(context == null) }
     var editing by remember { mutableStateOf<NoteContent?>(null) }
+    // Notes pile up fast at the table, so they can be looked through and thrown away.
+    var query by remember { mutableStateOf("") }
 
     fun refresh() {
         notes = repo.listCampaign(campaign.id)
@@ -78,8 +80,16 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
         }) { Text("Guardar nota") }
         Text("Se guarda al momento y viaja a la App de PC al sincronizar.", style = MaterialTheme.typography.bodySmall)
         HorizontalDivider()
+        if (notes.isNotEmpty()) {
+            DmTextField(value = query, onValueChange = { query = it }, label = { Text("Buscar en las notas") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        val needle = query.trim().lowercase()
+        val shown = if (needle.isEmpty()) notes else notes.filter {
+            it.payload.text.lowercase().contains(needle) || it.payload.contextLabel.lowercase().contains(needle)
+        }
         if (notes.isEmpty()) Text("Todavía no hay notas.", style = MaterialTheme.typography.bodySmall)
-        notes.groupBy { "${it.payload.contextKind.label}: ${it.payload.contextLabel.ifBlank { campaign.name }}" }.forEach { (where, group) ->
+        else if (shown.isEmpty()) Text("Ninguna nota dice «$query».", style = MaterialTheme.typography.bodySmall)
+        shown.groupBy { "${it.payload.contextKind.label}: ${it.payload.contextLabel.ifBlank { campaign.name }}" }.forEach { (where, group) ->
             Text(where, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
             group.forEach { note ->
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -100,6 +110,11 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
                                 }) { Text("A la campaña") }
                             }
                             TextButton(onClick = { editing = note }) { Text("Editar") }
+                            TextButton(onClick = {
+                                // Like everything else that is deleted, it waits in «Papelera».
+                                repo.tombstone(note.item.identity.id, note.item.identity.revision, nowEpochSeconds())
+                                refresh()
+                            }) { Text("Borrar") }
                         }
                     }
                 }
