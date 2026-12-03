@@ -298,6 +298,7 @@ fun CreatureManagerScreen(
             } else {
                 CreatureEditor(
                     onMessage = { statusMessage = it },
+                    onChanged = { refresh() },
                     onDelete = {
                         controller.delete(selected)
                         statusMessage = "«" + selected.item.displayName + "» quedó en la papelera."
@@ -409,6 +410,8 @@ private fun CreatureEditor(
     onCopyToCampaign: () -> Unit,
     onDelete: () -> Unit,
     onMessage: (String) -> Unit,
+    /** After a duplicate, the list beside the editor reloads. */
+    onChanged: () -> Unit,
     modifier: Modifier,
 ) {
     LazyColumn(
@@ -426,7 +429,7 @@ private fun CreatureEditor(
                     scopeLabel(content).takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
                 TableCardPdfButton(card = creatureTableCard(content), onMessage = onMessage)
-                CopyToCampaignButton(content.item, onMessage)
+                CopyToCampaignButton(content.item, onMessage, onChanged)
                 DeleteContentButton(name = draft.displayName, what = "esta criatura", onDelete = onDelete)
                 Button(onClick = onSave) { Text("Guardar") }
                 if (content.item.identity.scope is ContentScope.Personal) {

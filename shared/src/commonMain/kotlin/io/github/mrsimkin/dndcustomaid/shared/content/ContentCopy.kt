@@ -38,6 +38,38 @@ class ContentCopy(
     }
 
     /**
+     * «Duplicar»: the same object again, here, as a starting point for a variant. Unlike a copy to
+     * another campaign it keeps its links, because what it points at is in this same campaign.
+     */
+    fun duplicate(id: Uuid, nowEpochSeconds: Long, newId: Uuid = Uuid.random()): ReusableContentItem {
+        require(nowEpochSeconds >= 0) { "Copy time must not be negative." }
+        val source = requireNotNull(content.content(id)) { "Lo que quieres duplicar ya no está en este aparato." }
+        val document = requireNotNull(codec.export(id)) { "No se pudo leer lo que tenía el objeto." }
+
+        database.transaction {
+            codec.applyHostedState(
+                document.copy(
+                    content = document.content.copy(
+                        id = newId,
+                        displayName = duplicateName(source.displayName, source.identity.scope, source.family),
+                        provenance = DmContentProvenanceDocument(
+                            sourceObjectId = id,
+                            sourceScopeKind = document.content.scope.kind,
+                            sourceScopeRef = document.content.scope.ref.toString(),
+                            copiedAtEpochSeconds = nowEpochSeconds,
+                        ),
+                        createdAtEpochSeconds = nowEpochSeconds,
+                        updatedAtEpochSeconds = nowEpochSeconds,
+                    ),
+                ),
+                hostedDeletedAtEpochSeconds = null,
+            )
+            links.save(newId, links.links(id))
+        }
+        return requireNotNull(content.content(newId))
+    }
+
+    /**
      * Copies [id] into [campaignId] as a new object. Its links are not carried over: what it
      * pointed at lives in the other campaign, and pointing across campaigns is exactly what the
      * copy exists to avoid.
@@ -93,5 +125,19 @@ class ContentCopy(
             sourceId = id,
             targetCampaignId = campaignId,
         )
+    }
+
+    /** «Barek Surn» becomes «Barek Surn (copia)», and that one «Barek Surn (copia 2)». */
+    private fun duplicateName(name: String, scope: ContentScope, family: ReusableContentFamily): String {
+        val base = Regex("""\s*\(copia(?:\s+\d+)?\)\s*$""").replace(name, "").trim().ifBlank { "Sin nombre" }
+        val taken = when (scope) {
+            is ContentScope.Campaign -> content.listCampaign(scope.campaignId, family)
+            is ContentScope.Personal -> content.listPersonal(scope.ownerAccountId, family)
+            else -> emptyList()
+        }.map { it.displayName }.toSet()
+        if ("$base (copia)" !in taken) return "$base (copia)"
+        var n = 2
+        while ("$base (copia $n)" in taken) n += 1
+        return "$base (copia $n)"
     }
 }

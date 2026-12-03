@@ -20,13 +20,31 @@ import io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentItem
  * one never touches the other.
  */
 @Composable
-internal fun CopyToCampaignButton(item: ReusableContentItem, onMessage: (String) -> Unit) {
+internal fun CopyToCampaignButton(
+    item: ReusableContentItem,
+    onMessage: (String) -> Unit,
+    /** The list behind the editor reloads, so the duplicate shows at once. */
+    onChanged: () -> Unit = {},
+) {
     val controller = LocalDesktopContentLinks.current ?: return
     var open by remember(item.identity.id) { mutableStateOf(false) }
     val targets = remember(item.identity.id, open) {
         if (open) controller.copies.otherCampaigns(item.identity.id) else emptyList()
     }
 
+    TextButton(
+        onClick = {
+            val outcome = runCatching { controller.copies.duplicate(item.identity.id, nowEpochSeconds()) }
+            onMessage(
+                outcome.fold(
+                    onSuccess = { "Se creó «${it.displayName}» en esta campaña." },
+                    onFailure = { it.message ?: "No se pudo duplicar." },
+                ),
+            )
+            onChanged()
+        },
+        modifier = Modifier.handCursor(),
+    ) { Text("Duplicar") }
     TextButton(onClick = { open = true }, modifier = Modifier.handCursor()) {
         Text("Copiar a otra campaña…")
     }

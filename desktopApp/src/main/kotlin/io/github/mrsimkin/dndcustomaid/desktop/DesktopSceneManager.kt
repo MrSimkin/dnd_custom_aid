@@ -299,6 +299,7 @@ internal fun DesktopSceneManagerScreen(
                 SceneEditor(
                     tableCards = controller.tableCards::forScene,
                     onMessage = { statusMessage = it },
+                    onChanged = { refresh() },
                     onDelete = {
                         controller.delete(selected)
                         statusMessage = "«" + selected.item.displayName + "» quedó en la papelera."
@@ -402,6 +403,8 @@ private fun SceneEditor(
     onCopyToCampaign: () -> Unit,
     onDelete: () -> Unit,
     onMessage: (String) -> Unit,
+    /** After a duplicate, the list beside the editor reloads. */
+    onChanged: () -> Unit,
     modifier: Modifier,
     openBlock: String?,
     onOpenBlock: (String?) -> Unit,
@@ -422,7 +425,7 @@ private fun SceneEditor(
                     Button(onClick = onCopyToCampaign) { Text("Traer a esta campaña") }
                 }
                 // Critical review, points 4 and 6: reusing between campaigns is a copy, not a shared object.
-                CopyToCampaignButton(content.item, onMessage)
+                CopyToCampaignButton(content.item, onMessage, onChanged)
                 TableCardPdfButton(card = sceneTableCard(content), onMessage = onMessage)
                 TableCardsPdfButton(
                     name = content.item.displayName,
