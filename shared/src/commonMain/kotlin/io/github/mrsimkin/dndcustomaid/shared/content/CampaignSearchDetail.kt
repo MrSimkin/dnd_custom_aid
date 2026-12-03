@@ -111,6 +111,7 @@ class CampaignSearchDetail(
                 "Sentidos" to payload.senses,
                 "Idiomas" to payload.languages,
                 "Valor de desafío" to payload.challengeRating,
+                "Del SRD" to io.github.mrsimkin.dndcustomaid.shared.dm.srdReferenceOf(payload.notes).orEmpty(),
                 "Rasgos" to payload.traits,
                 "Acciones" to payload.actions,
                 "Acciones adicionales" to payload.bonusActions,

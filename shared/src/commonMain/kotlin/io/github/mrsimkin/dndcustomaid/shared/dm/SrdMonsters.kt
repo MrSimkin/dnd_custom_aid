@@ -22,6 +22,26 @@ data class SrdMonster(val edition: String, val name: String, val page: Int = 0, 
 @Serializable
 data class SrdMonsters(val format: String, val formatVersion: Int = 1, val monsters: List<SrdMonster> = emptyList())
 
+/**
+ * Where a creature came from, when it came from the SRD (critical review, point 11: «Ver en el SRD,
+ * p. X», so the DM can compare with the original). Adopting an SRD monster writes «SRD 5.1, p. 123»
+ * into its notes; this reads it back out so the App can show it as its own line instead of leaving
+ * it buried in the middle of the notes.
+ */
+fun srdReferenceOf(notes: String): String? = srdReferenceMatch(notes)?.let { match ->
+    "SRD ${match.groupValues[1]}, p. ${match.groupValues[2]}"
+}
+
+/** The notes without the SRD reference, so it is never shown twice. */
+fun notesWithoutSrdReference(notes: String): String {
+    val match = srdReferenceMatch(notes) ?: return notes
+    return (notes.take(match.range.first) + notes.drop(match.range.last + 1))
+        .trim().trim('·', '-', '—', ' ').trim()
+}
+
+private fun srdReferenceMatch(notes: String): MatchResult? =
+    Regex("""SRD\s*(5\.[0-9.]+?)\s*,\s*p\.\s*(\d+)""", RegexOption.IGNORE_CASE).find(notes)
+
 const val SRD_MONSTERS_FILE = "srd_monsters_es.json"
 
 private val monstersJson = Json { ignoreUnknownKeys = true }

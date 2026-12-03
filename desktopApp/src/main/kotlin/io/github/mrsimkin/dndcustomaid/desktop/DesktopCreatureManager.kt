@@ -389,6 +389,10 @@ private fun CreatureList(
                         content.payload.challengeRating.takeIf { it.isNotBlank() }?.let { "CR $it" }.orEmpty(),
                     ).filter { it.isNotBlank() }.joinToString(" • ")
                     if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall)
+                    // Critical review, point 11: where it came from, to compare with the original.
+                    io.github.mrsimkin.dndcustomaid.shared.dm.srdReferenceOf(content.payload.notes)?.let {
+                        Text("Del $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }

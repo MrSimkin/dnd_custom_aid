@@ -155,11 +155,15 @@ internal fun creatureTableCard(content: CreatureContent): TableCard {
     val payload = content.payload
     return TableCard(
         title = content.item.displayName,
-        subtitle = listOfNotNull("Criatura", payload.challengeRating.takeIf { it.isNotBlank() }?.let { "VD $it" })
-            .joinToString(" · "),
+        subtitle = listOfNotNull(
+            "Criatura",
+            payload.challengeRating.takeIf { it.isNotBlank() }?.let { "VD $it" },
+            io.github.mrsimkin.dndcustomaid.shared.dm.srdReferenceOf(payload.notes),
+        ).joinToString(" · "),
         blocks = listOf(
             "Táctica" to payload.tactics,
-            "Notas" to payload.notes,
+            // Point 11: the reference is the subtitle, so it is not repeated down here.
+            "Notas" to io.github.mrsimkin.dndcustomaid.shared.dm.notesWithoutSrdReference(payload.notes),
         ),
         stat = TableCardStatBlock(
             line = listOf(payload.size, payload.creatureType, payload.alignment).filter { it.isNotBlank() }.joinToString(", "),
