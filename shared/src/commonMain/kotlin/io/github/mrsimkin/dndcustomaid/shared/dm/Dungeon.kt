@@ -380,20 +380,41 @@ val naturalZoneOrder: Comparator<ZoneContent> = compareBy<ZoneContent>(
 )
 
 /**
+ * Where a zone nobody placed goes on the plan: a grid wide enough for all of them, so a dungeon of
+ * twenty zones does not pile them on top of each other (critical review, point 6).
+ *
+ * [index] is the zone's place among the unplaced ones and [total] how many there are; the answer is
+ * the centre of its cell, in the 0-1 of the plan, kept clear of the edges.
+ */
+fun dungeonGridSlot(index: Int, total: Int): Pair<Double, Double> {
+    if (index < 0 || total <= 0) return 0.5 to 0.5
+    // As square as it can be, so the cells stay as large as possible.
+    var columns = 1
+    while (columns * columns < total) columns += 1
+    val rows = (total + columns - 1) / columns
+    val column = index % columns
+    val row = index / columns
+    val x = 0.08 + (column + 0.5) / columns * 0.84
+    val y = 0.08 + (row + 0.5) / rows * 0.84
+    return x to y
+}
+
+/**
  * The diagram of one dungeon (P23). Zones placed in the App de PC keep their place; the others
- * are laid out in rows so the map is never empty. Passages point both ways.
+ * are laid out in a grid so the map is never empty and nothing lands on top of anything else.
+ * Passages point both ways.
  */
 fun SceneIndex.dungeonMap(dungeon: String): List<DungeonMapZone> {
     // Agent check of 0.7.0-preqa.4: «1, 2, … 10» in number order, not «1, 10, 11, 2» as text.
     val members = zones.filter { links(it.item.identity.id).dungeon.equals(dungeon, ignoreCase = true) }.sortedWith(naturalZoneOrder)
     val ids = members.map { it.item.identity.id }.toSet()
     val unplaced = members.filter { links(it.item.identity.id).diagramX == null || links(it.item.identity.id).diagramY == null }
-    val columns = 4
     return members.map { zone ->
         val l = links(zone.item.identity.id)
         val slot = unplaced.indexOf(zone)
-        val x = l.diagramX ?: (0.12 + (slot % columns) * 0.25)
-        val y = l.diagramY ?: (0.15 + (slot / columns) * 0.3).coerceAtMost(0.9)
+        val (gridX, gridY) = dungeonGridSlot(slot, unplaced.size)
+        val x = l.diagramX ?: gridX
+        val y = l.diagramY ?: gridY
         val outgoing = l.passages.filter { it.toZoneId in ids }
         val incoming = members.flatMap { other ->
             links(other.item.identity.id).passages.filter { it.toZoneId == zone.item.identity.id }.map { it.copy(toZoneId = other.item.identity.id) }

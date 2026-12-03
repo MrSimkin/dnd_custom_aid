@@ -293,11 +293,14 @@ private fun DungeonPlanEditor(
         planVersion++
     }
 
-    val positions: Map<Uuid, Pair<Double, Double>> = members.mapIndexed { index, member ->
+    // Critical review, point 6: the zones nobody placed go on a grid, never on top of each other.
+    val unplaced = members.filter { it.links.diagramX == null || it.links.diagramY == null }
+    val positions: Map<Uuid, Pair<Double, Double>> = members.map { member ->
         val id = member.zone.identity.id
+        val slot = io.github.mrsimkin.dndcustomaid.shared.dm.dungeonGridSlot(unplaced.indexOf(member), unplaced.size)
         id to (dragPositions[id] ?: Pair(
-            member.links.diagramX ?: (0.1 + (index % 4) * 0.22),
-            member.links.diagramY ?: (0.12 + (index / 4) * 0.22).coerceAtMost(0.9),
+            member.links.diagramX ?: slot.first,
+            member.links.diagramY ?: slot.second,
         ))
     }.toMap()
     val ids = members.map { it.zone.identity.id }.toSet()

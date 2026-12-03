@@ -272,8 +272,8 @@ class ContentBundleImporter(
                             ContentLinks(
                                 dungeon = created1.item.displayName,
                                 dungeonId = created1.item.identity.id,
-                                diagramX = zone.x ?: (0.1 + (index % 4) * 0.25),
-                                diagramY = zone.y ?: (0.1 + (index / 4) * 0.25).coerceAtMost(0.95),
+                                diagramX = zone.x ?: io.github.mrsimkin.dndcustomaid.shared.dm.dungeonGridSlot(index, dungeon.zones.size).first,
+                                diagramY = zone.y ?: io.github.mrsimkin.dndcustomaid.shared.dm.dungeonGridSlot(index, dungeon.zones.size).second,
                                 encounterIds = zone.encounterKeys.map(::id).filter { reusable.content(it) != null },
                             ),
                         )
