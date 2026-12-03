@@ -128,3 +128,20 @@ Return only:
 4. both Node probe outputs from step 6.
 
 After that evidence is validated, the next stage is real Desktop authentication/bootstrap/roster/moderation integration and owner Windows Desktop QA. Do not merge PR #44 before those gates pass.
+
+## Los avisos de seguridad de npm (revisados el 03-12-2026)
+
+El propietario vio «3 vulnerabilidades altas» al instalar el backend. Revisado paquete por paquete:
+
+- **Ninguna está en el Worker que se despliega.** Lo que corre en Cloudflare usa solo `@neondatabase/serverless` y `jose`, y los dos están limpios. Todo lo que avisa npm (`sharp`, `undici`, `ws`, `miniflare`) entra por **`wrangler`**, que es la herramienta de desarrollo: el servidor local `npm run dev` y el comando de despliegue. No viaja al servidor ni a las Apps.
+- **Reparado lo que se podía sin romper nada:** `wrangler` pasó de 4.127.1 a **4.170.0**, lo que cierra los avisos de `sharp` y de `undici` (18 avisos, entre ellos los de TLS y los de caché). Después del cambio, `tsc --noEmit` pasa y las 79 pruebas del backend también.
+- **Queda uno, y no tiene arreglo hoy:** `ws` (agotamiento de memoria por «pong» automáticos) entra por `miniflare`, y todas las versiones de `wrangler` desde la 3.108 dependen de esa misma versión. `npm audit fix --force` instalaría un `wrangler` fuera del rango y rompería el despliegue, así que **no se ejecuta** (AGENTS §10). Solo afecta al servidor local de pruebas, nunca al Worker publicado.
+- **Desde ahora hay `backend/package-lock.json`**, así que la instalación es reproducible y el aviso se puede volver a revisar con `npm audit` sin tener que generarlo cada vez.
+
+Para volver a revisarlo:
+
+```powershell
+Set-Location "D:\DnD_Aid\repo\backend"
+npm install
+npm audit
+```
