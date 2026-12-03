@@ -81,6 +81,46 @@ class DesktopTableCardBundleTest {
         handle.close()
     }
 
+    /**
+     * Windows walk of 2026-12-03: the owner's scenes name their PNJ in the text and link, at most,
+     * a place. «Imprimir todo…» must still bring them.
+     */
+    @Test
+    fun aSceneThatOnlyNamesItsPnjStillPrintsThem() {
+        val dir = Files.createTempDirectory("dnd-custom-aid-bundle-names-")
+        val handle = DesktopDatabaseFactory(dir.resolve("bundle.db").toFile()).create()
+        val database = handle.database
+        val campaign = CampaignRepository(database).createCampaign("Serpiente Vieja")
+        val npcs = NpcContentRepository(database)
+        val decoro = PlaceContentRepository(database)
+            .createCampaign(campaign.id, "El Decoro", PlacePayload(summary = "Arcano de sociabilidad."), 10)
+        val ysmera = npcs.createCampaign(campaign.id, "Ysmera Vall", NpcPayload(conceptRole = "Anfitriona"), 10)
+        npcs.createCampaign(campaign.id, "Oren Tarsis", NpcPayload(conceptRole = "Rival"), 10)
+        npcs.createCampaign(campaign.id, "Lio", NpcPayload(conceptRole = "Estudiante"), 10)
+        npcs.createCampaign(campaign.id, "Hesper Nim", NpcPayload(conceptRole = "Ajena"), 10)
+        val scene = SceneContentRepository(database).createCampaign(
+            campaign.id,
+            "Congreso sin togas",
+            ScenePayload(purpose = "Oren Tarsis interrumpe; Lio defiende su tesis."),
+            10,
+        )
+        val links = ContentLinksRepository(database)
+        // The scene happens at El Decoro, and El Decoro lists who attends it.
+        links.save(scene.item.identity.id, ContentLinks(placeIds = listOf(decoro.item.identity.id)))
+        links.save(decoro.item.identity.id, ContentLinks(npcIds = listOf(ysmera.item.identity.id)))
+
+        val titles = TableCardBundle(database).forScene(scene.item.identity.id).map { it.title }
+
+        assertEquals(
+            listOf("Congreso sin togas", "El Decoro", "Ysmera Vall", "Oren Tarsis"),
+            titles,
+            "la escena, su lugar, quien atiende ahí y quien la escena nombra",
+        )
+        assertTrue("Lio" !in titles, "un nombre de una sola palabra no trae a nadie")
+        assertTrue("Hesper Nim" !in titles, "quien no está ni se nombra no entra")
+        handle.close()
+    }
+
     @Test
     fun aPlaceTakesTheOnesWhoAreThereAndNotItsOwnCardTwice() {
         val dir = Files.createTempDirectory("dnd-custom-aid-bundle-place-")
