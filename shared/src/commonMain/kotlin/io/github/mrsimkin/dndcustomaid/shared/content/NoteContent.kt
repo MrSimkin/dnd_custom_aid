@@ -56,7 +56,7 @@ class NoteContentRepository(
 
     /** Saves a new note at once; its name is its first words. */
     fun create(campaignId: Uuid, payload: NotePayload, nowEpochSeconds: Long, id: Uuid = Uuid.random()): NoteContent {
-        require(payload.text.isNotBlank()) { "A note needs some text." }
+        require(payload.text.isNotBlank()) { "La nota está vacía: escribe algo antes de guardar." }
         var result: NoteContent? = null
         database.transaction {
             val item = reusableContent.createCampaign(campaignId, ReusableContentFamily.NOTE, titleOf(payload.text), nowEpochSeconds, id)
@@ -79,7 +79,7 @@ class NoteContentRepository(
 
     /** Text edits and «cambiar de contexto» both go through here. */
     fun update(id: Uuid, expectedRevision: Revision, payload: NotePayload, updatedAtEpochSeconds: Long): RevisionDecision {
-        require(payload.text.isNotBlank()) { "A note needs some text." }
+        require(payload.text.isNotBlank()) { "La nota está vacía: escribe algo antes de guardar." }
         return reusableContent.mutateContent(id, expectedRevision, updatedAtEpochSeconds) { current ->
             require(current.family == ReusableContentFamily.NOTE) { "Note updates require NOTE reusable content." }
             database.reusableContentQueries.updateReusableContentName(titleOf(payload.text), updatedAtEpochSeconds, id.toString())

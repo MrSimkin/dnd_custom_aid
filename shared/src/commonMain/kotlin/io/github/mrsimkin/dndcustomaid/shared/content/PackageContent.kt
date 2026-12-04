@@ -32,7 +32,7 @@ data class PackagePiece(
     val text: String = "",
 ) {
     init {
-        require(name.isNotBlank()) { "Package piece name must not be blank." }
+        require(name.isNotBlank()) { "Cada pieza del paquete necesita un nombre." }
     }
 }
 
@@ -88,7 +88,7 @@ class PackageContentRepository(
 
     fun update(id: Uuid, expectedRevision: Revision, rawDisplayName: String, payload: PackagePayload, updatedAtEpochSeconds: Long): RevisionDecision {
         val name = rawDisplayName.trim()
-        require(name.isNotEmpty()) { "Package display name must not be blank." }
+        require(name.isNotEmpty()) { "Falta el nombre: escribe uno antes de guardar." }
         return reusableContent.mutateContent(id, expectedRevision, updatedAtEpochSeconds) { current ->
             require(current.family == ReusableContentFamily.PACKAGE) { "Package updates require PACKAGE reusable content." }
             database.reusableContentQueries.updateReusableContentName(name, updatedAtEpochSeconds, id.toString())

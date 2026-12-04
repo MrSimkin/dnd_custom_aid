@@ -346,7 +346,7 @@ class ReusableContentRepository(
     }
 
     private fun normalizeName(rawDisplayName: String): String = rawDisplayName.trim().also {
-        require(it.isNotEmpty()) { "Reusable content display name must not be blank." }
+        require(it.isNotEmpty()) { "Falta el nombre: escribe uno antes de guardar." }
     }
 
     private data class EncodedScope(

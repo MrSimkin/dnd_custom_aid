@@ -67,7 +67,7 @@ class HandoutContentRepository(
         updatedAtEpochSeconds: Long,
     ): RevisionDecision {
         val displayName = rawDisplayName.trim()
-        require(displayName.isNotEmpty()) { "Handout display name must not be blank." }
+        require(displayName.isNotEmpty()) { "Falta el nombre: escribe uno antes de guardar." }
         return reusableContent.mutateContent(id, expectedRevision, updatedAtEpochSeconds) { current ->
             require(current.family == ReusableContentFamily.HANDOUT) { "Handout updates require HANDOUT reusable content." }
             require(this.payload(id) != null) { "Handout reusable content is missing its persisted payload." }

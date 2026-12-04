@@ -54,7 +54,7 @@ class DungeonContentRepository(
     }
 
     fun create(campaignId: Uuid, name: String, payload: DungeonPayload, nowEpochSeconds: Long, id: Uuid = Uuid.random()): DungeonContent {
-        require(name.isNotBlank()) { "A dungeon needs a name." }
+        require(name.isNotBlank()) { "Un dungeon necesita un nombre." }
         var result: DungeonContent? = null
         database.transaction {
             val item = reusableContent.createCampaign(campaignId, ReusableContentFamily.DUNGEON, name.trim(), nowEpochSeconds, id)
@@ -86,7 +86,7 @@ class DungeonContentRepository(
 
     /** Renames the dungeon and the name its zones carry. */
     fun update(id: Uuid, expectedRevision: Revision, name: String, payload: DungeonPayload, nowEpochSeconds: Long): RevisionDecision {
-        require(name.isNotBlank()) { "A dungeon needs a name." }
+        require(name.isNotBlank()) { "Un dungeon necesita un nombre." }
         val current = requireNotNull(dungeon(id)) { "Dungeon must exist before it can change." }
         val campaignId = (current.item.identity.scope as? io.github.mrsimkin.dndcustomaid.shared.spine.ContentScope.Campaign)?.campaignId
         val members = campaignId?.let { zonesOf(it, current) }.orEmpty()

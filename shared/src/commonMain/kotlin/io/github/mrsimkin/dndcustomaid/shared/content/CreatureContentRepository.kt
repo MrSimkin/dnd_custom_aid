@@ -96,7 +96,7 @@ class CreatureContentRepository(
         updatedAtEpochSeconds: Long,
     ): RevisionDecision {
         val displayName = rawDisplayName.trim()
-        require(displayName.isNotEmpty()) { "Creature display name must not be blank." }
+        require(displayName.isNotEmpty()) { "Falta el nombre: escribe uno antes de guardar." }
 
         return reusableContent.mutateContent(
             id = id,

@@ -38,7 +38,7 @@ data class ReusableContentItem(
         require(identity.scope is ContentScope.Personal || identity.scope is ContentScope.Campaign) {
             "Reusable authored content must be Personal or Campaign scoped."
         }
-        require(displayName.isNotBlank()) { "Reusable content display name must not be blank." }
+        require(displayName.isNotBlank()) { "Falta el nombre: escribe uno antes de guardar." }
         require(createdAtEpochSeconds >= 0) { "Created timestamp must not be negative." }
         require(updatedAtEpochSeconds >= createdAtEpochSeconds) {
             "Updated timestamp must not precede creation."

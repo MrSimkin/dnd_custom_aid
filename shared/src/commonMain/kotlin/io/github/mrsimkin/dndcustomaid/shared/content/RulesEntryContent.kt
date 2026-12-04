@@ -81,7 +81,7 @@ class RulesEntryContentRepository(
     }
 
     fun createPersonal(ownerAccountId: Uuid, name: String, payload: RulesEntryPayload, nowEpochSeconds: Long, id: Uuid = Uuid.random()): RulesEntryContent {
-        require(name.isNotBlank()) { "A rules entry needs a name." }
+        require(name.isNotBlank()) { "Una regla necesita un nombre." }
         var result: RulesEntryContent? = null
         database.transaction {
             val item = reusableContent.createPersonal(ownerAccountId, ReusableContentFamily.RULES_ENTRY, name.trim(), nowEpochSeconds, id)
@@ -92,7 +92,7 @@ class RulesEntryContentRepository(
     }
 
     fun createCampaign(campaignId: Uuid, name: String, payload: RulesEntryPayload, nowEpochSeconds: Long, id: Uuid = Uuid.random()): RulesEntryContent {
-        require(name.isNotBlank()) { "A rules entry needs a name." }
+        require(name.isNotBlank()) { "Una regla necesita un nombre." }
         var result: RulesEntryContent? = null
         database.transaction {
             val item = reusableContent.createCampaign(campaignId, ReusableContentFamily.RULES_ENTRY, name.trim(), nowEpochSeconds, id)
@@ -121,7 +121,7 @@ class RulesEntryContentRepository(
             .sortedBy { it.item.displayName.lowercase() }
 
     fun update(id: Uuid, expectedRevision: Revision, name: String, payload: RulesEntryPayload, nowEpochSeconds: Long): RevisionDecision {
-        require(name.isNotBlank()) { "A rules entry needs a name." }
+        require(name.isNotBlank()) { "Una regla necesita un nombre." }
         return reusableContent.mutateContent(id, expectedRevision, nowEpochSeconds) { current ->
             require(current.family == ReusableContentFamily.RULES_ENTRY) { "Rules entry updates require RULES_ENTRY reusable content." }
             database.reusableContentQueries.updateReusableContentName(name.trim(), nowEpochSeconds, id.toString())
