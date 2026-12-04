@@ -217,7 +217,9 @@ internal fun LiveTarget(
             fontWeight = FontWeight.Bold,
             color = if (c.currentHp == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // 2026-12-04 (tablet held upright): in a narrow column these rows ran off the edge, and
+        // «+5» and «Fijar PV» could not be reached. They wrap now.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(-10, -5, -1).forEach { d ->
                 OutlinedButton(onClick = {
                     onChange(CombatEngine.log(CombatEngine.damage(doc, c.id, -d), "${c.label} recibe ${-d} de daño", nowEpochSeconds()))
@@ -229,7 +231,7 @@ internal fun LiveTarget(
                 }) { Text("+$d") }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextFieldSmall(amount, "Número", 90, numeric = true) { amount = it.filter(Char::isDigit).take(4) }
             TextButton(enabled = amount.isNotEmpty(), onClick = {
                 amount.toIntOrNull()?.let { hit ->

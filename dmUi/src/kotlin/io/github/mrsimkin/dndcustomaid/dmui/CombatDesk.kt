@@ -292,7 +292,7 @@ internal fun CombatDesk(
                     if (!preparing && current.log.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = keepLog, onCheckedChange = { keepLog = it })
-                            Text("Guardar el registro (${current.log.size} líneas) en las notas de la campaña")
+                            Text("Guardar el registro (${current.log.size} ${if (current.log.size == 1) "línea" else "líneas"}) en las notas de la campaña")
                         }
                     }
                 }

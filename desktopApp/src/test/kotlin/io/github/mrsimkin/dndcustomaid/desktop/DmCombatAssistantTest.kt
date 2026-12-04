@@ -3,6 +3,7 @@ package io.github.mrsimkin.dndcustomaid.desktop
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,7 @@ import io.github.mrsimkin.dndcustomaid.shared.content.InMemoryMediaBlobStore
 import io.github.mrsimkin.dndcustomaid.shared.db.DesktopDatabaseFactory
 import io.github.mrsimkin.dndcustomaid.shared.dm.CombatEngine
 import io.github.mrsimkin.dndcustomaid.shared.dm.DmCombatRepository
+import androidx.compose.ui.unit.dp
 import java.io.File
 import java.nio.file.Files
 import javax.imageio.ImageIO
@@ -114,4 +116,38 @@ class DmCombatAssistantTest {
             shot("k3_registro")
             handle.close()
         }
+
+    /**
+     * Tablet walk of 0.7.0-preqa.7, held upright: the hit point buttons ran off the right edge, so
+     * «+5» could not be reached and «Fijar PV» broke into one letter per line.
+     */
+    @Test
+    fun onANarrowScreenEveryHitPointButtonStaysInReach() = runDesktopComposeUiTest(width = 800, height = 1250) {
+        val dir = Files.createTempDirectory("dnd-custom-aid-combat-narrow-")
+        val handle = DesktopDatabaseFactory(dir.resolve("combate.db").toFile()).create()
+        val database = handle.database
+        val campaign = CampaignRepository(database).createCampaign("Serpiente Vieja")
+        val prepared = CombatEngine.addCustom(CombatEngine.new(campaign.id, "Puente", 10), "Ogro", maxHp = 68, armorClass = 11)
+        DmCombatRepository(database).save(CombatEngine.start(CombatEngine.rollInitiative(prepared, Random(7))), 20)
+        val platform = DesktopDmPlatform(DesktopDmKeyValueStore(dir.resolve("dm.properties").toFile()))
+        setContent {
+            DesktopAppTheme(DesktopPreferences(themeChoice = DesktopThemeChoice.DARK)) {
+                DmWorkspaceScreen(
+                    campaign = campaign, database = database, mediaBlobs = InMemoryMediaBlobStore(), platform = platform,
+                    accountId = null, onSync = { DmSyncResult(synced = true) }, onExitToCampaigns = {}, onOpenAppSettings = {},
+                )
+            }
+        }
+        onAllNodesWithText("⚔ Puente")[0].performClick()
+        waitForIdle()
+        onAllNodesWithText("Ogro")[0].performClick()
+        waitForIdle()
+
+        listOf("+5", "Fijar PV", "PV temp").forEach { label ->
+            val bounds = onAllNodesWithText(label)[0].getUnclippedBoundsInRoot()
+            assertTrue(bounds.right <= 800.dp, "«$label» se sale por la derecha: ${bounds.right}")
+            assertTrue(bounds.bottom - bounds.top <= 60.dp, "«$label» se parte en varias líneas: ${bounds.bottom - bounds.top}")
+        }
+        handle.close()
+    }
 }
