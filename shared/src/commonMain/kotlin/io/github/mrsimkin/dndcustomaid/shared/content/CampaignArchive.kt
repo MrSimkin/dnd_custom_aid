@@ -168,5 +168,6 @@ private fun spanishFamily(family: String, count: Int): String = when (family) {
     "PACKAGE" -> if (count == 1) "paquete" else "paquetes"
     "HOMEBREW_RULE" -> if (count == 1) "regla de la casa" else "reglas de la casa"
     "RULES_ENTRY" -> if (count == 1) "regla" else "reglas"
+    "CLOCK" -> if (count == 1) "reloj" else "relojes"
     else -> family.lowercase()
 }

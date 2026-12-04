@@ -46,6 +46,25 @@ class CampaignArchiveTest {
         assertEquals(archive, parseCampaignArchive(text), "the file reads back the same")
     }
 
+    /** 2026-12-04: the campaign's clocks are content now, so a copy must carry them too. */
+    @Test
+    fun theCampaignsClocksGoInTheCopyAndComeBack() = database { source ->
+        val campaignId = CampaignRepository(source).createCampaign("Serpiente Vieja").id
+        ClockContentRepository(source).create(campaignId, "La guardia sospecha", ClockPayload(segments = 6, filled = 4), 100)
+        val archive = CampaignArchiveService(source).save(campaignId, nowEpochSeconds = 500)
+
+        assertTrue(archive.spanishSummary().contains("1 reloj"), archive.spanishSummary())
+
+        database { target ->
+            val fresh = CampaignRepository(target).createCampaign("Copia")
+            CampaignArchiveService(target).restoreInto(parseCampaignArchive(writeCampaignArchive(archive)), fresh.id, 900)
+            val clock = ClockContentRepository(target).listCampaign(fresh.id).single()
+            assertEquals("La guardia sospecha", clock.item.displayName)
+            assertEquals(4, clock.payload.filled)
+            assertEquals(6, clock.payload.segments)
+        }
+    }
+
     @Test
     fun anotherComputerGetsTheCampaignWithItsLinks() = database { source ->
         val campaignId = fill(source)
