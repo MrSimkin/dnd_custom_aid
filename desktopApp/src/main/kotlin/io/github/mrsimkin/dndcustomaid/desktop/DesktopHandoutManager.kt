@@ -178,7 +178,7 @@ internal fun DesktopHandoutManagerScreen(
                 } catch (error: HandoutImageException) {
                     error.message
                 } catch (error: Exception) {
-                    "No se pudo importar la imagen: ${error.message ?: error::class.simpleName}"
+                    "No se pudo importar la imagen: ${fileErrorWords(error, file.name)}"
                 }
             }) { Text("Importar imagen…") }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

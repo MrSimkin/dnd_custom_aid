@@ -92,14 +92,14 @@ internal fun DesktopCampaignBackupCard(
                     scope.launch {
                         val result = runCatching {
                             val archive = withContext(Dispatchers.IO) {
-                                service.save(campaign.id, now).also { file.writeText(writeCampaignArchive(it)) }
+                                service.save(campaign.id, now).also { writeTextSafely(file, writeCampaignArchive(it)) }
                             }
                             store?.putString(savedKey, now.toString())
                             lastSaved = now
                             "Copia guardada en ${file.name}: ${archive.spanishSummary()}."
                         }
                         busy = null
-                        onMessage(result.getOrElse { "No se pudo guardar la copia: ${backupErrorWords(it, file.name)}" })
+                        onMessage(result.getOrElse { "No se pudo guardar la copia: ${fileErrorWords(it, file.name)}" })
                     }
                 }) { Text("Guardar copia de seguridad…") }
 
@@ -115,7 +115,7 @@ internal fun DesktopCampaignBackupCard(
                             }
                         }
                         busy = null
-                        onMessage(result.getOrElse { "No se pudo recuperar: ${backupErrorWords(it, file.name)}" })
+                        onMessage(result.getOrElse { "No se pudo recuperar: ${fileErrorWords(it, file.name)}" })
                     }
                 }) { Text("Recuperar desde una copia…") }
             }
@@ -143,17 +143,3 @@ internal fun backupAgeLine(savedEpochSeconds: Long?, nowEpochSeconds: Long): Str
     return if (nowEpochSeconds - savedEpochSeconds > BACKUP_OLD_SECONDS) "$base Conviene guardar otra." else base
 }
 
-/**
- * 2026-12-04 (solidity): a failure while writing or reading the file said what Java said, with the
- * full path («D:\…\copia.json (Acceso denegado)»). It says what to check instead. The App's own
- * messages (a file that is not a copy, a copy from a newer version) are already sentences.
- */
-internal fun backupErrorWords(error: Throwable, fileName: String): String = when (error) {
-    is java.nio.file.AccessDeniedException ->
-        "no hay permiso para usar «$fileName». Prueba en otra carpeta, por ejemplo Documentos."
-    is java.io.FileNotFoundException, is java.nio.file.NoSuchFileException ->
-        "no se pudo abrir «$fileName». Puede que la carpeta ya no exista o que no haya permiso; prueba en otra carpeta."
-    is java.io.IOException ->
-        "falló el disco al usar «$fileName». Revisa que haya espacio y prueba de nuevo."
-    else -> error.message ?: "algo salió mal con «$fileName»."
-}

@@ -119,12 +119,15 @@ class DesktopCampaignBackupTest {
         // A folder that does not exist: what writing there really throws.
         val missing = Files.createTempDirectory("dnd-custom-aid-backup-err-").resolve("no-existe").resolve("copia.json").toFile()
         val thrown = runCatching { missing.writeText("{}") }.exceptionOrNull()!!
-        val words = backupErrorWords(thrown, missing.name)
+        val words = fileErrorWords(thrown, missing.name)
         assertTrue(words.startsWith("no se pudo abrir «copia.json»"), words)
         assertTrue(!words.contains(missing.parent), "sin la ruta completa: $words")
-        assertTrue(backupErrorWords(java.nio.file.AccessDeniedException("x"), "copia.json").contains("no hay permiso"))
-        assertTrue(backupErrorWords(java.io.IOException("x"), "copia.json").contains("espacio"))
+        assertTrue(fileErrorWords(java.nio.file.AccessDeniedException("x"), "copia.json").contains("no hay permiso"))
+        assertTrue(fileErrorWords(java.io.IOException("x"), "copia.json").contains("espacio"))
+        // A PDF left open in the reader: Windows says «utilizado por otro proceso».
+        val locked = java.io.FileNotFoundException("D:/x/ficha.pdf (El proceso no tiene acceso al archivo porque está siendo utilizado por otro proceso)")
+        assertEquals("«ficha.pdf» está abierto en otro programa (por ejemplo, el lector de PDF). Ciérralo y prueba de nuevo.", fileErrorWords(locked, "ficha.pdf"))
         // The App's own sentences go through untouched.
-        assertEquals("Ese archivo no es una copia.", backupErrorWords(IllegalArgumentException("Ese archivo no es una copia."), "a.json"))
+        assertEquals("Ese archivo no es una copia.", fileErrorWords(IllegalArgumentException("Ese archivo no es una copia."), "a.json"))
     }
 }

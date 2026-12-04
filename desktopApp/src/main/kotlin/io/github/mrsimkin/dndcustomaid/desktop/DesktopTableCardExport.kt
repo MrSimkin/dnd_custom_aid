@@ -36,7 +36,7 @@ internal fun TableCardPdfButton(
         onMessage(
             outcome.fold(
                 onSuccess = { "Ficha guardada en ${file.name}." },
-                onFailure = { "No se pudo guardar la ficha: ${it.message}" },
+                onFailure = { "No se pudo guardar la ficha: ${fileErrorWords(it, file.name)}" },
             ),
         )
     }) { Text("Guardar PDF…") }
@@ -76,7 +76,7 @@ internal fun TableCardsPdfButton(
         onMessage(
             outcome.fold(
                 onSuccess = { "${all.size} fichas guardadas en ${file.name}, una por hoja." },
-                onFailure = { "No se pudieron guardar las fichas: ${it.message}" },
+                onFailure = { "No se pudieron guardar las fichas: ${fileErrorWords(it, file.name)}" },
             ),
         )
     }) { Text("Imprimir todo…") }
