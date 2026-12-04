@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,9 @@ import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
 import io.github.mrsimkin.dndcustomaid.dmui.DmKeyValueStore
 import io.github.mrsimkin.dndcustomaid.dmui.spanishDay
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * «Copia de seguridad» (owner, 2026-11-18): saving the open campaign to a file of your own, and
@@ -49,7 +53,8 @@ internal fun DesktopCampaignBackupCard(
     store: DmKeyValueStore? = null,
 ) {
     val service = remember(database) { CampaignArchiveService(database) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val savedKey = "backup_saved_${campaign.id}"
     var lastSaved by remember(campaign.id, store) { mutableStateOf(store?.getString(savedKey)?.toLongOrNull()) }
 
@@ -75,35 +80,46 @@ internal fun DesktopCampaignBackupCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(desktopSpacing(8.dp))) {
-                OutlinedButton(enabled = !busy, onClick = {
-                    busy = true
-                    val result = runCatching {
-                        val now = nowEpochSeconds()
-                        val archive = service.save(campaign.id, now)
-                        val name = "copia-" + campaign.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') +
-                            "-" + formatPcEpoch(now).take(10) + ".json"
-                        val file = chooseFile(true, name) ?: return@runCatching null
-                        file.writeText(writeCampaignArchive(archive))
-                        store?.putString(savedKey, now.toString())
-                        lastSaved = now
-                        "Copia guardada en ${file.name}: ${archive.spanishSummary()}."
+                // 2026-12-04 (real Windows walk): with a big campaign the copy took seconds to build
+                // before the file dialog showed, with nothing on screen. The dialog comes first now,
+                // and the copy is built and written in the background, saying so.
+                OutlinedButton(enabled = busy == null, onClick = {
+                    val now = nowEpochSeconds()
+                    val name = "copia-" + campaign.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-') +
+                        "-" + formatPcEpoch(now).take(10) + ".json"
+                    val file = chooseFile(true, name) ?: return@OutlinedButton
+                    busy = "Guardando la copia…"
+                    scope.launch {
+                        val result = runCatching {
+                            val archive = withContext(Dispatchers.IO) {
+                                service.save(campaign.id, now).also { file.writeText(writeCampaignArchive(it)) }
+                            }
+                            store?.putString(savedKey, now.toString())
+                            lastSaved = now
+                            "Copia guardada en ${file.name}: ${archive.spanishSummary()}."
+                        }
+                        busy = null
+                        onMessage(result.getOrElse { "No se pudo guardar la copia: ${it.message}" })
                     }
-                    busy = false
-                    result.getOrElse { "No se pudo guardar la copia: ${it.message}" }?.let(onMessage)
                 }) { Text("Guardar copia de seguridad…") }
 
-                OutlinedButton(enabled = !busy, onClick = {
-                    busy = true
-                    val result = runCatching {
-                        val file = chooseFile(false, null) ?: return@runCatching null
-                        val archive = parseCampaignArchive(file.readText())
-                        val report = service.restoreInto(archive, campaign.id, nowEpochSeconds())
-                        "De «${archive.campaignName}»: ${report.spanishSummary()}"
+                OutlinedButton(enabled = busy == null, onClick = {
+                    val file = chooseFile(false, null) ?: return@OutlinedButton
+                    busy = "Recuperando la copia…"
+                    scope.launch {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                val archive = parseCampaignArchive(file.readText())
+                                val report = service.restoreInto(archive, campaign.id, nowEpochSeconds())
+                                "De «${archive.campaignName}»: ${report.spanishSummary()}"
+                            }
+                        }
+                        busy = null
+                        onMessage(result.getOrElse { "No se pudo recuperar: ${it.message}" })
                     }
-                    busy = false
-                    result.getOrElse { "No se pudo recuperar: ${it.message}" }?.let(onMessage)
                 }) { Text("Recuperar desde una copia…") }
             }
+            busy?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
             Text(
                 "Al recuperar, lo que trae la copia se agrega a la campaña abierta; nada de lo que ya tienes se pisa.",
                 style = MaterialTheme.typography.bodySmall,

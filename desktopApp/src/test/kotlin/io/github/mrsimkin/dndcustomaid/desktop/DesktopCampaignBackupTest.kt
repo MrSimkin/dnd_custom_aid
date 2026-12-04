@@ -1,6 +1,7 @@
 package io.github.mrsimkin.dndcustomaid.desktop
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -52,7 +53,7 @@ class DesktopCampaignBackupTest {
         }
 
         onNodeWithText("Guardar copia de seguridad…").performClick()
-        waitForIdle()
+        waitForIdle(); waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Guardando la copia…").fetchSemanticsNodes().isEmpty() }; waitForIdle()
         assertTrue(target.isFile, "the file was written")
         assertTrue(messages.last().contains("1 PNJ"), messages.toString())
         handle.close()
@@ -101,7 +102,7 @@ class DesktopCampaignBackupTest {
 
         onNodeWithText("Aún no has guardado una copia de esta campaña en este computador.").assertExists()
         onNodeWithText("Guardar copia de seguridad…").performClick()
-        waitForIdle()
+        waitForIdle(); waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Guardando la copia…").fetchSemanticsNodes().isEmpty() }; waitForIdle()
         onNodeWithText("(hoy)", substring = true).assertExists()
         assertEquals(now.toString(), store.getString("backup_saved_${campaign.id}"))
         // The date survives a restart of the App: a new store reads the same file.
