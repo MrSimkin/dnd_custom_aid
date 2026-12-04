@@ -103,7 +103,7 @@ class ZoneContentRepository(
         updatedAtEpochSeconds: Long,
     ): RevisionDecision {
         val displayName = rawDisplayName.trim()
-        require(displayName.isNotEmpty()) { "Zone display name must not be blank." }
+        require(displayName.isNotEmpty()) { "Falta el nombre: escribe uno antes de guardar." }
 
         return reusableContent.mutateContent(
             id = id,

@@ -1,0 +1,6 @@
+-- 2026-12-03: the campaign's clocks stopped being a note of one device. A clock the DM starts on
+-- the tablet is the campaign's, so it travels like everything else of Preparar (family CLOCK).
+CREATE TABLE clock_payload (
+    content_id TEXT NOT NULL PRIMARY KEY REFERENCES reusable_content(id) ON DELETE CASCADE,
+    payload_json TEXT NOT NULL CHECK (length(trim(payload_json)) > 0)
+);
