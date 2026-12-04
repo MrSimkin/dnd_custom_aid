@@ -144,7 +144,7 @@ internal fun DesktopInvitationSection(
         loading = true
         runCatching { load() }
             .onSuccess { invitation = it; message = null }
-            .onFailure { message = "No se pudo preguntar por la invitación: ${it.message}" }
+            .onFailure { message = "No se pudo preguntar por la invitación: ${connectionErrorWords(it)}" }
         loading = false
     }
 
@@ -163,7 +163,7 @@ internal fun DesktopInvitationSection(
             scope.launch {
                 runCatching { create(days) }
                     .onSuccess { invitation = it; message = "Listo. El código vale ${days} días." }
-                    .onFailure { message = "No se pudo crear la invitación: ${it.message}" }
+                    .onFailure { message = "No se pudo crear la invitación: ${connectionErrorWords(it)}" }
                 loading = false
             }
         },
@@ -172,9 +172,24 @@ internal fun DesktopInvitationSection(
             scope.launch {
                 runCatching { revoke() }
                     .onSuccess { invitation = null; message = "La invitación quedó anulada." }
-                    .onFailure { message = "No se pudo anular: ${it.message}" }
+                    .onFailure { message = "No se pudo anular: ${connectionErrorWords(it)}" }
                 loading = false
             }
         },
     )
+}
+
+/**
+ * 2026-12-04 (solidity): without internet the card showed the network library's own words
+ * («UnresolvedAddressException», «Connection refused: connect»). It says what happened instead; the
+ * server's own answers, already in Spanish, go through as they are.
+ */
+internal fun connectionErrorWords(error: Throwable): String = when (error) {
+    is java.nio.channels.UnresolvedAddressException, is java.net.UnknownHostException ->
+        "no hay internet en este equipo, o no se encuentra el servidor. Revisa la conexión y prueba de nuevo."
+    is java.net.ConnectException, is java.net.SocketTimeoutException ->
+        "el servidor no respondió. Revisa la conexión y prueba de nuevo en un momento."
+    is java.io.IOException ->
+        "se cortó la conexión con el servidor. Prueba de nuevo."
+    else -> error.message?.takeIf { it.isNotBlank() } ?: "algo salió mal al hablar con el servidor."
 }
