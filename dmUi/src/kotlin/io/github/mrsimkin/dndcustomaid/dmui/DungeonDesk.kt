@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.dmui
 
+import io.github.mrsimkin.dndcustomaid.shared.content.sortedNaturallyBy
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,7 +106,7 @@ internal fun DungeonDesk(
     val repository = remember { DmDungeonRepository(database) }
     val index = remember(campaign.id, version) { SceneIndex.load(database, campaign.id) }
     val activities = remember(campaign.id, version) { dungeonActivities(database, campaign.id) }
-    val pcs = remember(campaign.id, version) { CharacterRepository(database).listCharacters(campaign.id).sortedBy { it.name.lowercase() } }
+    val pcs = remember(campaign.id, version) { CharacterRepository(database).listCharacters(campaign.id).sortedNaturallyBy { it.name } }
     val names = pcs.associate { it.id to it.name }
     val deskContext = LocalDeskContext.current
     var docs by remember(campaign.id, version) { mutableStateOf(repository.list(campaign.id).filter { !it.ended }) }

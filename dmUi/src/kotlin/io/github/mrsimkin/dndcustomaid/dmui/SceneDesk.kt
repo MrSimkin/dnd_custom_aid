@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.dmui
 
+import io.github.mrsimkin.dndcustomaid.shared.content.sortedNaturallyBy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -343,11 +344,11 @@ private fun WalkColumn(index: SceneIndex, walk: WalkMode, onWalk: (WalkMode) -> 
     Column(modifier = Modifier.fillMaxSize().dmScroll(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         when (walk) {
             WalkMode.ZONE -> {
-                index.zones.sortedBy { it.item.displayName.lowercase() }.forEach { zone ->
+                index.zones.sortedNaturallyBy { it.item.displayName }.forEach { zone ->
                     WalkLine(zone.item.displayName, zone.payload.summary, 0, zone.item.identity.id == openId, bold = true) { onOpen(zone.item.identity.id) }
                     index.placesIn(zone).forEach { place -> PlaceWalkLine(index, place, openId, onOpen) }
                 }
-                val loose = index.places.filter { index.zoneOf(it) == null }.sortedBy { it.item.displayName.lowercase() }
+                val loose = index.places.filter { index.zoneOf(it) == null }.sortedNaturallyBy { it.item.displayName }
                 if (loose.isNotEmpty()) {
                     SectionLabel("Sin zona")
                     loose.forEach { place -> PlaceWalkLine(index, place, openId, onOpen) }

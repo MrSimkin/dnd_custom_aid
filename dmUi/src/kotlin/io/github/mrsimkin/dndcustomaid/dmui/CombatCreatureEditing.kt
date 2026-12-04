@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.dmui
 
+import io.github.mrsimkin.dndcustomaid.shared.content.sortedNaturallyBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -306,7 +307,7 @@ internal fun CreaturePicker(
     val normalized = query.trim().lowercase()
     val shown = creatures
         .filter { normalized.isEmpty() || it.item.displayName.lowercase().contains(normalized) || it.payload.challengeRating == normalized }
-        .sortedBy { it.item.displayName.lowercase() }
+        .sortedNaturallyBy { it.item.displayName }
         .take(40)
     AlertDialog(
         onDismissRequest = onDismiss,

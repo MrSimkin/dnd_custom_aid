@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.dmui
 
+import io.github.mrsimkin.dndcustomaid.shared.content.sortedNaturallyBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -145,7 +146,7 @@ internal fun DmScreenDesk(campaign: Campaign, database: AppDatabase, onOpenPanel
             when {
                 characters.isEmpty() -> Text("Esta campaña aún no tiene PJ en este aparato. Llegan al sincronizar.", style = MaterialTheme.typography.bodyMedium)
                 tableView -> PartyLensTable(lens)
-                else -> characters.sortedBy { it.name.lowercase() }.forEach { pc ->
+                else -> characters.sortedNaturallyBy { it.name }.forEach { pc ->
                     PcGroupCard(pc, lens, onOpen = { onOpenPanel(DeskPanel.PcQuickSheet(pc.id)) }, player = remember(pc.id) { io.github.mrsimkin.dndcustomaid.shared.character.CharacterPlayerRepository(database).player(pc.id) })
                 }
             }

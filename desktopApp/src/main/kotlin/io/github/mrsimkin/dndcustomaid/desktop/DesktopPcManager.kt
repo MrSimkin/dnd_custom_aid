@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.desktop
 
+import io.github.mrsimkin.dndcustomaid.shared.content.sortedNaturallyBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,7 +125,7 @@ internal fun filterDesktopPcs(
                 addAll(sheet.spells.map { it.name })
             }.any { it.lowercase().contains(query) }
         }
-        .sortedBy { it.name.lowercase() }
+        .sortedNaturallyBy { it.name }
 }
 
 class DesktopPcManagerController(
