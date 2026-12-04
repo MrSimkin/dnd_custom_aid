@@ -171,7 +171,22 @@ enum class ContentBundleParts { DM_CONTENT, CHARACTERS, ALL }
 
 private val bundleJson = Json { ignoreUnknownKeys = true }
 
-fun parseContentBundle(json: String): ContentBundle = bundleJson.decodeFromString(ContentBundle.serializer(), json)
+/**
+ * 2026-12-04 (solidity): a broken file showed the parser's whole message, with the JSON dumped in
+ * it. It says what happened first, and keeps only the first line of detail for whoever built it.
+ */
+fun parseContentBundle(json: String): ContentBundle = try {
+    bundleJson.decodeFromString(ContentBundle.serializer(), json)
+} catch (e: kotlinx.serialization.SerializationException) {
+    throw IllegalArgumentException(notABundle(e), e)
+} catch (e: IllegalArgumentException) {
+    throw IllegalArgumentException(notABundle(e), e)
+}
+
+private fun notABundle(e: Throwable): String {
+    val detail = e.message?.lineSequence()?.firstOrNull()?.trim()?.take(160)
+    return "ese archivo no es un paquete de contenido válido." + (detail?.let { " Detalle para quien lo armó: $it" } ?: "")
+}
 
 /** A stable id from the campaign and a key, the same on every device. */
 fun stableContentId(campaignId: Uuid, key: String): Uuid = legacyDungeonId(campaignId, "bundle:$key")
