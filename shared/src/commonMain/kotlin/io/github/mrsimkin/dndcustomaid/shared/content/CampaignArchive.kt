@@ -66,8 +66,18 @@ private val archiveJson = Json {
     prettyPrint = true
 }
 
+private const val NOT_AN_ARCHIVE = "Ese archivo no es una copia de seguridad de la App, o está dañado."
+
 fun parseCampaignArchive(text: String): CampaignArchive {
-    val archive = archiveJson.decodeFromString(CampaignArchive.serializer(), text)
+    // 2026-12-04 (solidity): a file that is not JSON, or JSON of another shape, used to show the
+    // parser's own words («Unexpected JSON token at offset 0…»). The DM gets a sentence instead.
+    val archive = try {
+        archiveJson.decodeFromString(CampaignArchive.serializer(), text)
+    } catch (e: kotlinx.serialization.SerializationException) {
+        throw IllegalArgumentException(NOT_AN_ARCHIVE, e)
+    } catch (e: IllegalArgumentException) {
+        throw IllegalArgumentException(NOT_AN_ARCHIVE, e)
+    }
     require(archive.format == CAMPAIGN_ARCHIVE_FORMAT) { "Ese archivo no es una copia de seguridad de la App." }
     require(archive.version <= CAMPAIGN_ARCHIVE_VERSION) {
         "Esa copia viene de una versión más nueva de la App (${archive.version}). Actualiza antes de recuperarla."

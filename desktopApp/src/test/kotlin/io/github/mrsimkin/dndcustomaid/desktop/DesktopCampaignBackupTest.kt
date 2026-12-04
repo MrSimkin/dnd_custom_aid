@@ -113,4 +113,18 @@ class DesktopCampaignBackupTest {
         assertEquals(true, backupAgeLine(now - 24L * 3600, now).contains("(ayer)"))
         handle.close()
     }
+
+    @Test
+    fun aFileErrorSaysWhatToCheckNotWhatJavaSaid() {
+        // A folder that does not exist: what writing there really throws.
+        val missing = Files.createTempDirectory("dnd-custom-aid-backup-err-").resolve("no-existe").resolve("copia.json").toFile()
+        val thrown = runCatching { missing.writeText("{}") }.exceptionOrNull()!!
+        val words = backupErrorWords(thrown, missing.name)
+        assertTrue(words.startsWith("no se pudo abrir «copia.json»"), words)
+        assertTrue(!words.contains(missing.parent), "sin la ruta completa: $words")
+        assertTrue(backupErrorWords(java.nio.file.AccessDeniedException("x"), "copia.json").contains("no hay permiso"))
+        assertTrue(backupErrorWords(java.io.IOException("x"), "copia.json").contains("espacio"))
+        // The App's own sentences go through untouched.
+        assertEquals("Ese archivo no es una copia.", backupErrorWords(IllegalArgumentException("Ese archivo no es una copia."), "a.json"))
+    }
 }

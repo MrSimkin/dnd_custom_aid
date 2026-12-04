@@ -33,6 +33,15 @@ class CampaignArchiveTest {
     }
 
     @Test
+    fun aFileThatIsNotACopySaysSoInWords() {
+        // Not JSON, JSON of another shape, an empty file and a copy of another program.
+        listOf("hola", "{\"nombre\": 3}", "", "[1, 2, 3]").forEach { text ->
+            val error = runCatching { parseCampaignArchive(text) }.exceptionOrNull()
+            assertEquals("Ese archivo no es una copia de seguridad de la App, o está dañado.", error?.message, "con «$text»")
+        }
+    }
+
+    @Test
     fun aCopyHoldsWhatTheCampaignHas() = database { database ->
         val campaignId = fill(database)
 
