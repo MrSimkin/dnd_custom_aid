@@ -62,6 +62,8 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
     var editing by remember { mutableStateOf<NoteContent?>(null) }
     // Notes pile up fast at the table, so they can be looked through and thrown away.
     var query by remember { mutableStateOf("") }
+    // 2026-12-04: with a scene or an NPC open, its own notes can be read alone, and they come first.
+    var onlyHere by remember(context) { mutableStateOf(false) }
 
     fun refresh() {
         notes = repo.listCampaign(campaign.id)
@@ -86,10 +88,22 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
         if (notes.isNotEmpty()) {
             DmTextField(value = query, onValueChange = { query = it }, label = { Text("Buscar en las notas") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        val needle = query.trim().lowercase()
-        val shown = if (needle.isEmpty()) notes else notes.filter {
-            it.payload.text.lowercase().contains(needle) || it.payload.contextLabel.lowercase().contains(needle)
+        val here = context?.id?.let { id -> notes.filter { it.payload.contextId == id } }.orEmpty()
+        if (context?.id != null && here.isNotEmpty()) {
+            FilterChip(
+                selected = onlyHere,
+                onClick = { onlyHere = !onlyHere },
+                label = { Text("Solo de ${context.label} (${here.size})") },
+            )
         }
+        val needle = query.trim().lowercase()
+        val pool = if (onlyHere && context?.id != null) here else notes
+        val shown = notesHereFirst(
+            if (needle.isEmpty()) pool else pool.filter {
+                it.payload.text.lowercase().contains(needle) || it.payload.contextLabel.lowercase().contains(needle)
+            },
+            context?.id,
+        )
         if (notes.isEmpty()) Text("Todavía no hay notas.", style = MaterialTheme.typography.bodySmall)
         else if (shown.isEmpty()) Text("Ninguna nota dice «$query».", style = MaterialTheme.typography.bodySmall)
         shown.groupBy { "${it.payload.contextKind.label}: ${it.payload.contextLabel.ifBlank { campaign.name }}" }.forEach { (where, group) ->
@@ -142,6 +156,10 @@ internal fun NotesPanel(campaign: Campaign, database: AppDatabase, version: Int,
         )
     }
 }
+
+/** The notes of what is open go first; the rest keep their order. */
+internal fun notesHereFirst(notes: List<NoteContent>, hereId: Uuid?): List<NoteContent> =
+    if (hereId == null) notes else notes.filter { it.payload.contextId == hereId } + notes.filter { it.payload.contextId != hereId }
 
 /** Clocks of a place or of the campaign, kept on this device (dungeon clocks live in their dungeon). */
 internal class CampaignClocks(private val store: DmKeyValueStore, private val campaignId: Uuid) {
