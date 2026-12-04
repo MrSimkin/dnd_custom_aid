@@ -50,11 +50,25 @@ class LargeCampaignPerformanceTest {
         val orphans: List<CampaignSearchResult>
         val searchingOrphans = measureTimeMillis { orphans = CampaignSearch(database).search(campaign.id, "criatura") }
 
+        // 2026-12-04: what the last passes added, measured on the same campaign.
+        val firstNpc = listed.first().identity.id
+        val reading = measureTimeMillis { CampaignSearchDetail(database).lines(firstNpc, ReusableContentFamily.NPC) }
+        val firstScene = content.listCampaign(campaign.id, ReusableContentFamily.SCENE).first().identity.id
+        val mentioning = measureTimeMillis { SceneMentions(database).unlinked(firstScene) }
+        val firstPlace = content.listCampaign(campaign.id, ReusableContentFamily.PLACE).last().identity.id
+        val moving = measureTimeMillis {
+            io.github.mrsimkin.dndcustomaid.shared.dm.NpcMove.move(database, campaign.id, firstNpc, firstPlace)
+        }
+
         println(
             "Campaña grande: $total objetos · construir ${built} ms · " +
                 "listar PNJ ${listing} ms · buscar ${searching} ms · buscar sin enlaces ${searchingOrphans} ms · " +
-                "exportar 200 ${exporting} ms",
+                "exportar 200 ${exporting} ms · leer una ficha ${reading} ms · menciones de una escena ${mentioning} ms · " +
+                "mover un PNJ ${moving} ms",
         )
+        assertTrue(reading < 5_000, "reading one sheet took $reading ms")
+        assertTrue(mentioning < 5_000, "finding what a scene names took $mentioning ms")
+        assertTrue(moving < 10_000, "moving one PNJ took $moving ms")
 
         assertTrue(listed.size == npcs, "every PNJ is listed: ${listed.size}")
         assertTrue(found.isNotEmpty(), "the search finds the one that was asked for")

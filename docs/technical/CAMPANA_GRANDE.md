@@ -31,3 +31,20 @@ En orden, lo que haría primero:
 3. **Guardar el resumen de cada objeto.** El resumen que muestra la búsqueda se arma leyendo el contenido; podría quedar escrito al guardar.
 
 Ninguna hace falta todavía.
+
+## Segunda medición (04-12-2026)
+
+La misma campaña de 2000 objetos, ahora también con lo que agregaron las pasadas de diciembre:
+
+| Qué | Tiempo |
+| --- | --- |
+| Construir los 2000 objetos | 1030 ms |
+| Abrir la lista de PNJ (900) | 7 ms |
+| Buscar en toda la campaña | 503 ms |
+| Buscar cuando los resultados no tienen enlaces | 331 ms |
+| Exportar 200 objetos para sincronizar | 100 ms |
+| Leer la ficha de un resultado (con «Dónde está») | 8 ms |
+| Ver lo que una escena nombra sin enlazar | 24 ms |
+| Mover un PNJ (los dos lados) | 14 ms |
+
+Lo nuevo no se nota en la mesa. Los tiempos de la primera fila crecieron un poco respecto de noviembre porque el equipo estaba ocupado con otras cosas al medir; ninguno se acerca a sus límites. La prueba sigue corriendo en cada construcción con límites generosos, para avisar si algo se vuelve cuadrático.
