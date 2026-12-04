@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -148,6 +150,12 @@ class DmCombatAssistantTest {
             assertTrue(bounds.right <= 800.dp, "«$label» se sale por la derecha: ${bounds.right}")
             assertTrue(bounds.bottom - bounds.top <= 60.dp, "«$label» se parte en varias líneas: ${bounds.bottom - bounds.top}")
         }
+        // «0» writes nothing in «Registro»: Daño and Curar wait for a real number; Fijar PV takes 0.
+        onAllNodesWithText("Número")[0].performTextInput("0")
+        waitForIdle()
+        onAllNodesWithText("Daño")[0].assertIsNotEnabled()
+        onAllNodesWithText("Curar")[0].assertIsNotEnabled()
+        onAllNodesWithText("Fijar PV")[0].assertIsEnabled()
         handle.close()
     }
 }

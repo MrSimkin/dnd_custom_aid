@@ -233,7 +233,9 @@ internal fun LiveTarget(
         }
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextFieldSmall(amount, "Número", 90, numeric = true) { amount = it.filter(Char::isDigit).take(4) }
-            TextButton(enabled = amount.isNotEmpty(), onClick = {
+            // 2026-12-04 (solidity): «0» wrote «recibe 0 de daño» in «Registro». Daño and Curar need more than zero;
+            // «Fijar PV» and «PV temp» still take 0 (down, or no shield).
+            TextButton(enabled = (amount.toIntOrNull() ?: 0) > 0, onClick = {
                 amount.toIntOrNull()?.let { hit ->
                     // PRODUCT §10.4: the App reminds, it never rolls the saving throw.
                     CombatEngine.concentrationCheck(c, hit)?.let { dc ->
@@ -243,7 +245,7 @@ internal fun LiveTarget(
                 }
                 amount = ""
             }) { Text("Daño") }
-            TextButton(enabled = amount.isNotEmpty(), onClick = {
+            TextButton(enabled = (amount.toIntOrNull() ?: 0) > 0, onClick = {
                 amount.toIntOrNull()?.let { healed ->
                     onChange(CombatEngine.log(CombatEngine.heal(doc, c.id, healed, effective.maxHp), "${c.label} cura $healed", nowEpochSeconds()))
                 }
