@@ -105,6 +105,12 @@ class DmEncounterDifficultyUiTest {
         onAllNodesWithText("Difícil para 4 PJ · 1350 PX ajustados")[0].assertExists()
         val roots2 = onAllNodes(isRoot()).fetchSemanticsNodes().size
         ImageIO.write(onAllNodes(isRoot())[roots2 - 1].captureToImage().toAwtImage(), "png", out.resolve("g2_dificultad_cambiada.png"))
+
+        // 2026-12-04: the prepared combat says it too, as it stands — the DM keeps changing it here.
+        onAllNodesWithText("Usar en este combate ▸")[0].performClick()
+        waitForIdle()
+        onAllNodesWithText("Paso 1 · Preparar")[0].assertExists()
+        onAllNodesWithText("Difícil para 4 PJ · 1350 PX ajustados")[0].assertExists()
         handle.close()
     }
 }

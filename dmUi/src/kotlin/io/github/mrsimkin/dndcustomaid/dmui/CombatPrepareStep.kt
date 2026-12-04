@@ -71,6 +71,17 @@ internal fun PrepareStep(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("Participantes", style = MaterialTheme.typography.titleMedium)
+            // 2026-12-04: how hard the fight looks as it is now, not only the encounter it came from:
+            // the DM adds and removes creatures here, and the reserve does not fight yet.
+            val fighting = doc.combatants.filter { !it.reserve && it.kind != CombatantKind.PC }
+            if (fighting.isNotEmpty()) {
+                DifficultyLine(
+                    io.github.mrsimkin.dndcustomaid.shared.dm.EncounterDifficulty.of(
+                        partyLevels = sources.pcs.map { it.totalLevel },
+                        creatures = fighting.map { sources.base(it)?.challengeRating.orEmpty() },
+                    ),
+                )
+            }
             if (groups.isEmpty()) Text("Agrega criaturas desde la columna de la derecha.", style = MaterialTheme.typography.bodySmall)
             groups.forEach { (groupId, group) ->
                 GroupBlock(
