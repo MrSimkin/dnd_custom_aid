@@ -12,7 +12,7 @@ El propietario decidió que la conversación sobre el diseño visual se hace dur
 | Windows | `dnd-custom-aid-windows-0.7.7-preqa.8.zip` (packageVersion 0.7.7) | `bb2ee3f3189762bcab1e199a41f398102184b9a0d7fa6ffad9feac97c5add678` |
 | Fuente | rama `feature/dm-ux-redesign`, commit `d0c83391` | — |
 | Worker DEV | `dnd-custom-aid-api`, versión `df24cdcb-52eb-4dd5-a2a3-edd696be0e97`, publicada por el agente el 2026-12-04 con permiso del propietario | — |
-| Neon | migración `0003_campaign_invitation.sql`: **pendiente de la llave del propietario** (ver «Paso de Neon») | — |
+| Neon DEV | migración `0003_campaign_invitation.sql` **aplicada el 2026-12-04** por el agente con la llave que guardó el propietario (ver «Paso de Neon») | — |
 
 - Carpeta local: `D:\DnD_Aid\APKs\QA 0.7.0-preqa.8`. Evidencia del recorrido en `verificacion\windows` y `verificacion\tablet`; muestra el set privado, así que no entra al repositorio.
 - Instalación: arrastrando el APK al emulador o al teléfono, como siempre. No uses ADB.
@@ -38,6 +38,8 @@ El propietario decidió que la conversación sobre el diseño visual se hace dur
 Regla del propietario (AGENTS §9): Gmail es el DM y Outlook el jugador. Si un aparato quedó con la otra cuenta, usa «Cambiar usuario».
 
 ## Paso de Neon (una vez, antes de invitar)
+
+**Hecho el 2026-12-04.** Salida del script: «Listo: la tabla campaign_invitation quedó creada en Neon (2 instrucciones)». Una segunda pasada: «ya estaba en Neon: no se cambió nada». Después el agente borró la variable `DND_NEON_MIGRATION_URL` del equipo. Lo que sigue queda como registro de cómo se hizo.
 
 Las invitaciones necesitan una tabla nueva en Neon. El agente la crea con un script (`backend/scripts/apply-migration.mjs`) que lee la llave de una variable de Windows **sin mostrarla ni enviarla a nadie**; si la tabla ya existe, no cambia nada.
 
