@@ -271,4 +271,5 @@ internal fun ReusableContentFamily.spanishPlural(): String = when (this) {
     ReusableContentFamily.NOTE -> "Notas"
     ReusableContentFamily.DUNGEON -> "Dungeons"
     ReusableContentFamily.RULES_ENTRY -> "Reglas homebrew"
+    ReusableContentFamily.CLOCK -> "Relojes"
 }
