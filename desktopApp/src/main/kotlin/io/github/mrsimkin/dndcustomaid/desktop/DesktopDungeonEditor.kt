@@ -135,6 +135,17 @@ internal class DesktopDungeonEditorController(
         }
     }
 
+    /** 2026-12-04: a dungeon travels whole — its zones, their places on the plan, their passages. */
+    private val dungeonCopies = io.github.mrsimkin.dndcustomaid.shared.content.DungeonCopy(database)
+
+    fun duplicateDungeon(dungeon: DungeonContent) = dungeonCopies.duplicate(dungeon.item.identity.id, now())
+
+    fun copyDungeon(dungeon: DungeonContent, campaignId: Uuid) =
+        dungeonCopies.copyTo(dungeon.item.identity.id, campaignId, now())
+
+    fun otherCampaigns(dungeon: DungeonContent) =
+        io.github.mrsimkin.dndcustomaid.shared.content.ContentCopy(database).otherCampaigns(dungeon.item.identity.id)
+
     fun move(zoneId: Uuid, x: Double, y: Double) = dungeons.moveZone(zoneId, x, y)
 
     fun connect(from: Uuid, to: Uuid) = dungeons.connect(from, to)
@@ -187,6 +198,8 @@ internal fun DesktopDungeonEditorScreen(
     var selectedId by remember(campaign.id) { mutableStateOf(all.firstOrNull()?.item?.identity?.id) }
     var creating by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    // What a copy or a duplicate did, in words.
+    var notice by remember { mutableStateOf<String?>(null) }
     val selected = all.firstOrNull { it.item.identity.id == selectedId } ?: all.firstOrNull()
 
     if (creating) {
@@ -231,7 +244,37 @@ internal fun DesktopDungeonEditorScreen(
                     version++
                     onQaEvent("Dungeon borrado " + dungeon.item.identity.id)
                 }
+                TextButton(onClick = {
+                    val copy = controller.duplicateDungeon(dungeon)
+                    selectedId = copy.identity.id
+                    version++
+                    notice = "Se creó «${copy.displayName}» con sus zonas y pasajes."
+                    onQaEvent("Dungeon duplicado " + copy.identity.id)
+                }, modifier = Modifier.handCursor()) { Text("Duplicar") }
+                var copying by remember(dungeon.item.identity.id) { mutableStateOf(false) }
+                TextButton(onClick = { copying = true }, modifier = Modifier.handCursor()) { Text("Copiar a otra campaña…") }
+                androidx.compose.material3.DropdownMenu(expanded = copying, onDismissRequest = { copying = false }) {
+                    val targets = remember(dungeon.item.identity.id, copying) { controller.otherCampaigns(dungeon) }
+                    if (targets.isEmpty()) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("No hay otra campaña en este aparato.") },
+                            onClick = { copying = false },
+                        )
+                    }
+                    targets.forEach { target ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(target.name) },
+                            onClick = {
+                                copying = false
+                                val copy = controller.copyDungeon(dungeon, target.id)
+                                notice = "«${copy.displayName}» quedó también en ${target.name}, con sus zonas y pasajes."
+                                onQaEvent("Dungeon copiado a ${target.name}: " + copy.identity.id)
+                            },
+                        )
+                    }
+                }
             }
+            notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { help = !help }, modifier = Modifier.handCursor()) { Text("? ¿Cómo se usa?") }
         }
