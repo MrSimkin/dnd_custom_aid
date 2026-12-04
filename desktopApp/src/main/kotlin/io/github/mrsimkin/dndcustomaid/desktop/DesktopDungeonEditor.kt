@@ -252,6 +252,9 @@ internal fun DesktopDungeonEditorScreen(
                     onQaEvent("Dungeon duplicado " + copy.identity.id)
                 }, modifier = Modifier.handCursor()) { Text("Duplicar") }
                 var copying by remember(dungeon.item.identity.id) { mutableStateOf(false) }
+                // 2026-12-04 (Windows walk): the menu opened at the top of the window. Kept in a Box
+                // with its button, it opens under the button.
+                Box {
                 TextButton(onClick = { copying = true }, modifier = Modifier.handCursor()) { Text("Copiar a otra campaña…") }
                 androidx.compose.material3.DropdownMenu(expanded = copying, onDismissRequest = { copying = false }) {
                     val targets = remember(dungeon.item.identity.id, copying) { controller.otherCampaigns(dungeon) }
@@ -272,6 +275,7 @@ internal fun DesktopDungeonEditorScreen(
                             },
                         )
                     }
+                }
                 }
             }
             notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }

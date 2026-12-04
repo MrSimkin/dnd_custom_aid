@@ -1,5 +1,6 @@
 package io.github.mrsimkin.dndcustomaid.desktop
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -45,6 +46,9 @@ internal fun CopyToCampaignButton(
         },
         modifier = Modifier.handCursor(),
     ) { Text("Duplicar") }
+    // 2026-12-04 (Windows walk): the menu opened at the top of the window. Kept in a Box with its
+    // button, it opens under the button.
+    Box {
     TextButton(onClick = { open = true }, modifier = Modifier.handCursor()) {
         Text("Copiar a otra campaña…")
     }
@@ -76,5 +80,6 @@ internal fun CopyToCampaignButton(
                 },
             )
         }
+    }
     }
 }
