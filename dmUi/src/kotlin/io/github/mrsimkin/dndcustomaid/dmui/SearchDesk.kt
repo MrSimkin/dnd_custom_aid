@@ -66,7 +66,14 @@ internal fun SearchDesk(
     val search = remember(database) { CampaignSearch(database) }
     val details = remember(database) { CampaignSearchDetail(database) }
     var query by remember(campaign.id) { mutableStateOf("") }
-    var families by remember(campaign.id) { mutableStateOf(DEFAULT_SEARCH_FAMILIES) }
+    // 2026-12-04: what the DM switched off stays switched off, per campaign, on this device.
+    val store = LocalDmPlatform.current.store
+    val familiesKey = "search_families_${campaign.id}"
+    var families by remember(campaign.id) { mutableStateOf(rememberedFamilies(store.getString(familiesKey))) }
+    fun setFamilies(next: Set<io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily>) {
+        families = next
+        store.putString(familiesKey, next.joinToString(",") { it.name })
+    }
     var showFilters by remember(campaign.id) { mutableStateOf(false) }
     var openResult by remember(campaign.id) { mutableStateOf<CampaignSearchResult?>(null) }
     val results = remember(query, families, campaign.id, version) {
@@ -101,7 +108,7 @@ internal fun SearchDesk(
                     SEARCHABLE_FAMILIES.forEach { family ->
                         FilterChip(
                             selected = family in families,
-                            onClick = { families = if (family in families) families - family else families + family },
+                            onClick = { setFamilies(if (family in families) families - family else families + family) },
                             label = { Text(spanishFamilyLabel(family)) },
                         )
                     }
@@ -180,4 +187,11 @@ internal fun SearchDesk(
             }
         }
     }
+}
+
+/** The families saved for this campaign, or the default when nothing was saved (or it is unreadable). */
+internal fun rememberedFamilies(saved: String?): Set<io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily> {
+    if (saved == null) return DEFAULT_SEARCH_FAMILIES
+    val known = io.github.mrsimkin.dndcustomaid.shared.content.SEARCHABLE_FAMILIES.associateBy { it.name }
+    return saved.split(',').mapNotNull { known[it.trim()] }.toSet()
 }

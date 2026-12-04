@@ -104,6 +104,11 @@ class DmTabletSearchTest {
         onAllNodesWithText("Regla de la casa")[0].performClick()
         waitForIdle()
         onAllNodesWithText("Serpiente: descanso corto")[0].assertExists()
+        // 2026-12-04: what the DM switched on is remembered for this campaign on this device.
+        val saved = platform.store.getString("search_families_${campaign.id}").orEmpty()
+        assertTrue("HOMEBREW_RULE" in saved, saved)
+        assertTrue(io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily.HOMEBREW_RULE in
+            io.github.mrsimkin.dndcustomaid.dmui.rememberedFamilies(saved))
         shot("i2_con_reglas")
 
         // A result is read right there: the tablet has no «Preparar» to jump to.
