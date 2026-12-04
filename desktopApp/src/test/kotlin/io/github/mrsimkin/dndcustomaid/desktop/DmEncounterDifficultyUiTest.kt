@@ -6,6 +6,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.github.mrsimkin.dndcustomaid.dmui.DmSyncResult
 import io.github.mrsimkin.dndcustomaid.dmui.DmWorkspaceScreen
@@ -25,6 +26,7 @@ import java.io.File
 import java.nio.file.Files
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.uuid.Uuid
 
 /**
@@ -111,6 +113,51 @@ class DmEncounterDifficultyUiTest {
         waitForIdle()
         onAllNodesWithText("Paso 1 · Preparar")[0].assertExists()
         onAllNodesWithText("Difícil para 4 PJ · 1350 PX ajustados")[0].assertExists()
+        handle.close()
+    }
+
+    /**
+     * Tablet walk of 0.7.0-preqa.7: a monster taken from the SRD during «Preparar» said «Sin VD en las
+     * criaturas», because it became a campaign creature after the fight had read its list.
+     */
+    @Test
+    fun aMonsterTakenFromTheSrdCountsForTheDifficulty() = runDesktopComposeUiTest(width = 1500, height = 950) {
+        val dir = Files.createTempDirectory("dnd-custom-aid-difficulty-srd-")
+        val handle = DesktopDatabaseFactory(dir.resolve("difficulty.db").toFile()).create()
+        val database = handle.database
+        val campaign = CampaignRepository(database).createCampaign("Serpiente Vieja")
+        val characters = CharacterRepository(database)
+        listOf("Arruk", "Nera").forEachIndexed { index, name ->
+            val pc = characters.createCharacter(campaign.id, name)
+            characters.saveCharacter(
+                pc.copy(classes = listOf(CharacterClassLevel(id = Uuid.random(), name = "Guerrero", level = 3, hitDieSides = 10, hitDiceRemaining = 3, sortOrder = index))),
+            )
+        }
+        val combat = CombatEngine.addPcs(CombatEngine.new(campaign.id, "Combate 1", 20), characters.listCharacters(campaign.id))
+        DmCombatRepository(database).save(combat, 20)
+        val platform = DesktopDmPlatform(DesktopDmKeyValueStore(dir.resolve("dm.properties").toFile()))
+        setContent {
+            DesktopAppTheme(DesktopPreferences(themeChoice = DesktopThemeChoice.DARK)) {
+                DmWorkspaceScreen(
+                    campaign = campaign, database = database, mediaBlobs = InMemoryMediaBlobStore(), platform = platform,
+                    accountId = null, onSync = { DmSyncResult(synced = true) }, onExitToCampaigns = {}, onOpenAppSettings = {},
+                )
+            }
+        }
+        onAllNodesWithText("⚔ Combate 1")[0].performClick()
+        waitForIdle()
+        onAllNodesWithText("Sin encuentro: improvisar ▸")[0].performClick()
+        waitForIdle()
+        onAllNodesWithText("Bestiario (nombre o VD)")[0].performClick()
+        waitForIdle()
+        onAllNodesWithText("Buscar (nombre o VD)")[0].performTextInput("Ogro")
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Ogro · SRD 5.5e", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodesWithText("Ogro · SRD 5.5e", substring = true)[0].performClick()
+        waitForIdle()
+
+        // One CR 2 is 450 experience; with fewer than three PJ it counts one step up (x1.5): 675.
+        onAllNodesWithText("Difícil para 2 PJ · 675 PX ajustados", substring = true)[0].assertExists()
+        assertEquals(0, onAllNodesWithText("Sin VD", substring = true).fetchSemanticsNodes().size)
         handle.close()
     }
 }

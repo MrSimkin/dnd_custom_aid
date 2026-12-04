@@ -87,7 +87,16 @@ internal class CombatSources(private val database: AppDatabase, private val camp
     val packagesById = packages.associateBy { it.item.identity.id }
     val pcs = CharacterRepository(database).listCharacters(campaignId)
 
-    fun base(c: Combatant): CreaturePayload? = c.sourceContentId?.let(creaturesById::get)?.payload
+    /**
+     * The creature a combatant came from. 2026-12-04 (tablet walk): a monster taken from the SRD
+     * becomes a campaign creature at that moment, after this list was read, so the fight said «Sin VD».
+     * A creature not in the list is read from the campaign.
+     */
+    fun base(c: Combatant): CreaturePayload? = c.sourceContentId?.let { id ->
+        creaturesById[id] ?: lateCreatures.getOrPut(id) { runCatching { creatureRepo.creature(id) }.getOrNull() }
+    }?.payload
+
+    private val lateCreatures = mutableMapOf<Uuid, CreatureContent?>()
 }
 
 internal enum class AddMode { ENCOUNTER, BESTIARY, CUSTOM }
@@ -263,7 +272,7 @@ internal fun CombatDesk(
             doc = current,
             sources = sources,
             onDismiss = { addMode = null },
-            onChange = { change(it); addMode = null },
+            onChange = { change(it); addMode = null; sourcesVersion += 1 },
         )
     }
 
