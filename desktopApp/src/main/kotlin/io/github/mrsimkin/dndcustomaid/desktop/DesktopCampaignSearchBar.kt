@@ -45,20 +45,30 @@ import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
 internal fun DesktopCampaignSearchBar(
     database: AppDatabase,
     campaign: Campaign,
+    store: io.github.mrsimkin.dndcustomaid.dmui.DmKeyValueStore? = null,
+    query: String? = null,
+    onQueryChange: ((String) -> Unit)? = null,
     onOpen: (CampaignSearchResult) -> Unit,
 ) {
-    var query by remember(campaign.id) { mutableStateOf("") }
-    var families by remember(campaign.id) { mutableStateOf(DEFAULT_SEARCH_FAMILIES) }
+    // 2026-12-04: what was typed survives opening a result and coming back (the caller keeps it),
+    // and «Qué se busca» is remembered per campaign, the same choice as the DM desk's search.
+    var ownQuery by remember(campaign.id) { mutableStateOf("") }
+    val text = query ?: ownQuery
+    val setText: (String) -> Unit = onQueryChange ?: { ownQuery = it }
+    val familiesKey = "search_families_${campaign.id}"
+    var families by remember(campaign.id, store) {
+        mutableStateOf(store?.let { io.github.mrsimkin.dndcustomaid.dmui.rememberedFamilies(it.getString(familiesKey)) } ?: DEFAULT_SEARCH_FAMILIES)
+    }
     var showFilters by remember(campaign.id) { mutableStateOf(false) }
     val search = remember(database) { CampaignSearch(database) }
-    val results = remember(query, families, campaign.id) {
-        if (query.trim().length < 2) emptyList() else search.search(campaign.id, query, families)
+    val results = remember(text, families, campaign.id) {
+        if (text.trim().length < 2) emptyList() else search.search(campaign.id, text, families)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(desktopSpacing(6.dp))) {
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
+            value = text,
+            onValueChange = setText,
             label = { Text("Buscar en toda la campaña") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -67,7 +77,7 @@ internal fun DesktopCampaignSearchBar(
             TextButton(onClick = { showFilters = !showFilters }) {
                 Text(if (showFilters) "▾ Qué se busca" else "▸ Qué se busca")
             }
-            if (query.trim().length >= 2) {
+            if (text.trim().length >= 2) {
                 Text(
                     if (results.isEmpty()) "Nada coincide." else "${results.size} resultado(s)",
                     style = MaterialTheme.typography.bodySmall,
@@ -79,7 +89,10 @@ internal fun DesktopCampaignSearchBar(
                 SEARCHABLE_FAMILIES.forEach { family ->
                     FilterChip(
                         selected = family in families,
-                        onClick = { families = if (family in families) families - family else families + family },
+                        onClick = {
+                            families = if (family in families) families - family else families + family
+                            store?.putString(familiesKey, families.joinToString(",") { it.name })
+                        },
                         label = { Text(spanishFamilyLabel(family)) },
                     )
                 }

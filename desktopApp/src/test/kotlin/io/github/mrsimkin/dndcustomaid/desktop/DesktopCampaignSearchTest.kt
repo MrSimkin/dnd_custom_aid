@@ -89,4 +89,38 @@ class DesktopCampaignSearchTest {
         assertTrue(opened == listOf("Barek Surn"), opened.toString())
         handle.close()
     }
+
+    @Test
+    fun whatIsSearchedForIsRememberedForTheCampaign() = runDesktopComposeUiTest(width = 1200, height = 850) {
+        val dir = Files.createTempDirectory("dnd-custom-aid-search-remember-")
+        val handle = DesktopDatabaseFactory(dir.resolve("search.db").toFile()).create()
+        val campaign = CampaignRepository(handle.database).createCampaign("Serpiente Vieja")
+        HomebrewRuleContentRepository(handle.database).createCampaign(
+            campaign.id,
+            "Turnos de guardia",
+            HomebrewRulePayload(summary = "Un turno dura cuatro horas."),
+            100,
+        )
+        val file = dir.resolve("dm.properties").toFile()
+        val store = DesktopDmKeyValueStore(file)
+
+        setContent {
+            DesktopAppTheme(DesktopPreferences(themeChoice = DesktopThemeChoice.DARK)) {
+                DesktopCampaignSearchBar(database = handle.database, campaign = campaign, store = store) {}
+            }
+        }
+        onNodeWithText("▸ Qué se busca").performClick()
+        waitForIdle()
+        onNodeWithText("Regla de la casa").performClick()
+        waitForIdle()
+
+        // Another day, the App opens again: the rules are still in the search.
+        val saved = DesktopDmKeyValueStore(file).getString("search_families_${campaign.id}").orEmpty()
+        assertTrue("HOMEBREW_RULE" in saved, saved)
+        assertTrue(
+            io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily.HOMEBREW_RULE in
+                io.github.mrsimkin.dndcustomaid.dmui.rememberedFamilies(saved),
+        )
+        handle.close()
+    }
 }

@@ -58,8 +58,10 @@ internal fun DesktopPrepareScreen(
     database: io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase,
     activeCampaign: Campaign?,
     onQaEvent: (String) -> Unit,
+    store: io.github.mrsimkin.dndcustomaid.dmui.DmKeyValueStore? = null,
 ) {
     var open by remember { mutableStateOf<PrepareSection?>(null) }
+    var searchText by remember(activeCampaign?.id) { mutableStateOf("") }
     // «Abrir ficha completa» from the dungeon plan opens that zone's full sheet.
     var zoneSheetId by remember { mutableStateOf<kotlin.uuid.Uuid?>(null) }
     // Owner, 2026-11-18 («K»): one search for the whole campaign opens the result where it lives.
@@ -70,7 +72,13 @@ internal fun DesktopPrepareScreen(
         Column(verticalArrangement = Arrangement.spacedBy(desktopSpacing(16.dp))) {
             WorkbenchHeading(title = "Preparar", subtitle = DesktopDestination.PREPARE.purpose)
             activeCampaign?.let { campaign ->
-                DesktopCampaignSearchBar(database = database, campaign = campaign) { result ->
+                DesktopCampaignSearchBar(
+                    database = database,
+                    campaign = campaign,
+                    store = store,
+                    query = searchText,
+                    onQueryChange = { searchText = it },
+                ) { result ->
                     sectionOf(result.family)?.let { target ->
                         foundId = result.id
                         if (target == PrepareSection.DUNGEONS && result.family == io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily.ZONE) {

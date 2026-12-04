@@ -278,6 +278,7 @@ internal fun DesktopWorkbench(
                             database = database,
                             activeCampaign = activeCampaign,
                             onQaEvent = ::logQa,
+                            store = dmPlatform.store,
                         )
                         DesktopDestination.RULES -> DesktopRulesScreen(dmPlatform, database, accountSession, activeCampaign)
                         DesktopDestination.PLAYERS -> DesktopCampaignPlayersScreen(
