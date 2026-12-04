@@ -78,6 +78,14 @@ internal fun HandoutStrip(
                 modifier = Modifier.handCursor(),
             ) { Text("📤 Enviar los ${sendable.size} que faltan") }
         }
+        // When the scene is over, the players' App should stop showing its maps (2026-12-04).
+        val sent = handouts.filter { it.payload.sharedWithPlayers }
+        if (onShare != null && sent.size > 1) {
+            TextButton(
+                onClick = { sent.forEach { onShare(it, false) } },
+                modifier = Modifier.handCursor(),
+            ) { Text("Dejar de enviar los ${sent.size}") }
+        }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
