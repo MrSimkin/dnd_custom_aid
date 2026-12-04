@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,9 @@ import io.github.mrsimkin.dndcustomaid.shared.content.spanishFamilyLabel
 import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
 import io.github.mrsimkin.dndcustomaid.shared.dm.SceneIndex
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /*
  * «🔎 Buscar» on the tablet (owner's I, 2026-11-20). Until now the tablet could only search inside
@@ -76,9 +80,8 @@ internal fun SearchDesk(
     }
     var showFilters by remember(campaign.id) { mutableStateOf(false) }
     var openResult by remember(campaign.id) { mutableStateOf<CampaignSearchResult?>(null) }
-    val results = remember(query, families, campaign.id, version) {
-        if (query.trim().length < 2) emptyList() else search.search(campaign.id, query, families)
-    }
+    val found = rememberCampaignSearch(search, campaign.id, query, families, version)
+    val results = found.results
 
     Row(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -98,7 +101,7 @@ internal fun SearchDesk(
                 }
                 if (query.trim().length >= 2) {
                     Text(
-                        if (results.isEmpty()) "Nada coincide." else "${results.size} resultado(s)",
+                        searchCountLine(found),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -187,6 +190,42 @@ internal fun SearchDesk(
             }
         }
     }
+}
+
+/** What a search shows: its results, and whether it is still looking. */
+internal data class CampaignSearchState(val results: List<CampaignSearchResult>, val searching: Boolean)
+
+internal fun searchCountLine(state: CampaignSearchState): String = when {
+    state.searching -> "Buscando…"
+    state.results.isEmpty() -> "Nada coincide."
+    else -> "${state.results.size} resultado(s)"
+}
+
+/**
+ * 2026-12-04 (real Windows walk with the owner's set): searching took 350–500 ms and ran while the
+ * screen was being drawn, so typing fast lost letters («Bellor» became «Bello»). The field now
+ * changes at once, and the search runs a moment after the last key, away from the screen's thread.
+ */
+@Composable
+internal fun rememberCampaignSearch(
+    search: CampaignSearch,
+    campaignId: Uuid,
+    query: String,
+    families: Set<io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily>,
+    version: Int = 0,
+): CampaignSearchState {
+    var state by remember(campaignId) { mutableStateOf(CampaignSearchState(emptyList(), searching = false)) }
+    LaunchedEffect(campaignId, query, families, version) {
+        if (query.trim().length < 2) {
+            state = CampaignSearchState(emptyList(), searching = false)
+            return@LaunchedEffect
+        }
+        state = state.copy(searching = true)
+        delay(150)
+        val results = withContext(Dispatchers.Default) { search.search(campaignId, query, families) }
+        state = CampaignSearchState(results, searching = false)
+    }
+    return state
 }
 
 /** The families saved for this campaign, or the default when nothing was saved (or it is unreadable). */

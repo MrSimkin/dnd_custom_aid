@@ -61,9 +61,8 @@ internal fun DesktopCampaignSearchBar(
     }
     var showFilters by remember(campaign.id) { mutableStateOf(false) }
     val search = remember(database) { CampaignSearch(database) }
-    val results = remember(text, families, campaign.id) {
-        if (text.trim().length < 2) emptyList() else search.search(campaign.id, text, families)
-    }
+    val found = io.github.mrsimkin.dndcustomaid.dmui.rememberCampaignSearch(search, campaign.id, text, families)
+    val results = found.results
 
     Column(verticalArrangement = Arrangement.spacedBy(desktopSpacing(6.dp))) {
         OutlinedTextField(
@@ -79,7 +78,7 @@ internal fun DesktopCampaignSearchBar(
             }
             if (text.trim().length >= 2) {
                 Text(
-                    if (results.isEmpty()) "Nada coincide." else "${results.size} resultado(s)",
+                    io.github.mrsimkin.dndcustomaid.dmui.searchCountLine(found),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

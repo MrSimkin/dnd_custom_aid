@@ -82,14 +82,14 @@ class DmTabletSearchTest {
             }
         }
         fun shot(name: String) {
-            waitForIdle()
+            settleSearch()
             val roots = onAllNodes(isRoot()).fetchSemanticsNodes().size
             ImageIO.write(onAllNodes(isRoot())[roots - 1].captureToImage().toAwtImage(), "png", out.resolve("$name.png"))
         }
 
         // The desk is reachable from the workspace itself, not only from the Mesa de Escena.
         onAllNodesWithText("🔎 Buscar")[0].performClick()
-        waitForIdle()
+        settleSearch()
         onAllNodesWithText("Buscar en toda la campaña")[0].performTextInput("serpiente")
         shot("i1_buscar_tablet")
 
@@ -102,7 +102,7 @@ class DmTabletSearchTest {
         assertTrue(onAllNodesWithText("Serpiente: descanso corto").fetchSemanticsNodes().isEmpty(), "las reglas de la casa quedan fuera")
         onAllNodesWithText("▸ Qué se busca")[0].performClick()
         onAllNodesWithText("Regla de la casa")[0].performClick()
-        waitForIdle()
+        settleSearch()
         onAllNodesWithText("Serpiente: descanso corto")[0].assertExists()
         // 2026-12-04: what the DM switched on is remembered for this campaign on this device.
         val saved = platform.store.getString("search_families_${campaign.id}").orEmpty()
@@ -113,7 +113,7 @@ class DmTabletSearchTest {
 
         // A result is read right there: the tablet has no «Preparar» to jump to.
         onAllNodesWithText("Obrero alterado de la serpiente")[0].performClick()
-        waitForIdle()
+        settleSearch()
         onNodeWithText("Golpe: 1d8 contundente.").assertExists()
         // Twice: the one line of the result, and the reading sheet beside it.
         onAllNodesWithText("CA 14 · PV 31")[1].assertExists()
@@ -121,9 +121,9 @@ class DmTabletSearchTest {
 
         // What the Mesa de Escena can hold opens there, on that sheet.
         onAllNodesWithText("Barek Surn")[0].performClick()
-        waitForIdle()
+        settleSearch()
         onAllNodesWithText("Abrir en la Mesa de Escena")[0].performClick()
-        waitForIdle()
+        settleSearch()
         onAllNodesWithText("Mesa de Escena")[0].assertExists()
         onAllNodesWithText("Barek Surn")[0].assertExists()
         shot("i4_en_la_mesa_de_escena")

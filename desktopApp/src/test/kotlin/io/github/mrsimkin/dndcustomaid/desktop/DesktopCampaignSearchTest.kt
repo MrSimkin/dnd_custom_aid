@@ -61,13 +61,13 @@ class DesktopCampaignSearchTest {
             }
         }
         fun shot(name: String) {
-            waitForIdle()
+            settleSearch()
             val roots = onAllNodes(isRoot()).fetchSemanticsNodes().size
             ImageIO.write(onAllNodes(isRoot())[roots - 1].captureToImage().toAwtImage(), "png", out.resolve("$name.png"))
         }
 
         onNodeWithText("Buscar en toda la campaña").performTextInput("turno")
-        waitForIdle()
+        settleSearch()
         shot("k1_busqueda")
 
         // The PNJ says what it is and where it lives; the house rule stays out.
@@ -78,14 +78,14 @@ class DesktopCampaignSearchTest {
 
         // Asking for the rules brings them in.
         onNodeWithText("▸ Qué se busca").performClick()
-        waitForIdle()
+        settleSearch()
         onNodeWithText("Regla de la casa").performClick()
-        waitForIdle()
+        settleSearch()
         onNodeWithText("Turnos de guardia").assertExists()
         shot("k2_con_reglas")
 
         onNodeWithText("Barek Surn").performClick()
-        waitForIdle()
+        settleSearch()
         assertTrue(opened == listOf("Barek Surn"), opened.toString())
         handle.close()
     }
@@ -110,9 +110,9 @@ class DesktopCampaignSearchTest {
             }
         }
         onNodeWithText("▸ Qué se busca").performClick()
-        waitForIdle()
+        settleSearch()
         onNodeWithText("Regla de la casa").performClick()
-        waitForIdle()
+        settleSearch()
 
         // Another day, the App opens again: the rules are still in the search.
         val saved = DesktopDmKeyValueStore(file).getString("search_families_${campaign.id}").orEmpty()
