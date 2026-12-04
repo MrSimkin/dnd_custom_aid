@@ -77,6 +77,15 @@ class CampaignSearch(
         query: String,
         families: Set<ReusableContentFamily> = DEFAULT_SEARCH_FAMILIES,
         limit: Int = 60,
+    ): List<CampaignSearchResult> = database.transactionWithResult { searchInside(campaignId, query, families, limit) }
+
+    // Solidity, 2026-12-04: on the disk database each read took its own lock; with the owner's set a
+    // search took about 1 s. The whole search now runs in one read transaction.
+    private fun searchInside(
+        campaignId: Uuid,
+        query: String,
+        families: Set<ReusableContentFamily>,
+        limit: Int,
     ): List<CampaignSearchResult> {
         val needle = query.trim().lowercase()
         if (needle.length < 2) return emptyList()

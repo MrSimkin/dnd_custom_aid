@@ -38,6 +38,28 @@ class ContentBundleImporterTest {
         """.trimIndent(),
     )
 
+    /**
+     * Solidity, 2026-12-04: the load goes in one transaction, undone whole when a piece fails and
+     * run again piece by piece. A missing image must still leave every other piece loaded.
+     */
+    @Test
+    fun aPieceThatFailsDoesNotStopTheOthers() = db { database ->
+        val campaign = CampaignRepository(database).createCampaign("Prueba")
+        val importer = ContentBundleImporter(database, InMemoryMediaBlobStore()) { 100 }
+
+        val report = importer.load(bundle, campaign.id, ContentBundleParts.ALL, ownerAccountId = null) { null }
+        assertEquals(1, report.problems.size, report.problems.toString())
+        assertTrue(report.problems.single().startsWith("Mapa"), report.problems.toString())
+        assertEquals(mapOf("lugares" to 2, "PNJ" to 1, "encuentros" to 1, "escenas" to 2, "dungeons" to 1, "zonas" to 2, "notas" to 1, "reglas homebrew" to 1, "PJ" to 1), report.created)
+        val links = ContentLinksRepository(database)
+        assertEquals(listOf("Gremio"), links.links(stableContentId(campaign.id, "pnj:olga")).groups)
+        assertEquals(1, CharacterRepository(database).listCharacters(campaign.id).size, "one PC, not two")
+
+        val again = importer.load(bundle, campaign.id, ContentBundleParts.ALL, ownerAccountId = null) { null }
+        assertTrue(again.created.isEmpty(), again.created.toString())
+        assertEquals(1, CharacterRepository(database).listCharacters(campaign.id).size)
+    }
+
     @Test
     fun aBundleLoadsEveryFamilyWithItsLinksAndASecondLoadAddsNothing() = db { database ->
         val campaign = CampaignRepository(database).createCampaign("Prueba")

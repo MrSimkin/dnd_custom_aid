@@ -208,6 +208,33 @@ class ContentBundleImporter(
         /** Reads an image named in the bundle; null when missing. */
         readFile: (String) -> ByteArray?,
     ): ContentBundleReport {
+        // Solidity, 2026-12-04: loading the Campus Celeste set took 11 s on disk and 1 s in memory,
+        // because every piece was its own write to disk. Everything goes in one transaction now.
+        // If any piece fails, that transaction is undone whole and the load runs again piece by
+        // piece, as before, so one bad piece still never stops the others (and never half-saves).
+        // The image store writes by content, so writing an image twice is harmless.
+        var rolledBack = false
+        val inOne = runCatching {
+            database.transactionWithResult {
+                afterRollback { rolledBack = true }
+                val report = loadPieceByPiece(bundle, campaignId, parts, ownerAccountId, readFile)
+                if (report.problems.isNotEmpty()) throw OnePieceFailed()
+                report
+            }
+        }.getOrNull()
+        if (inOne != null && !rolledBack) return inOne
+        return loadPieceByPiece(bundle, campaignId, parts, ownerAccountId, readFile)
+    }
+
+    private class OnePieceFailed : RuntimeException()
+
+    private fun loadPieceByPiece(
+        bundle: ContentBundle,
+        campaignId: Uuid,
+        parts: ContentBundleParts,
+        ownerAccountId: Uuid?,
+        readFile: (String) -> ByteArray?,
+    ): ContentBundleReport {
         val created = linkedMapOf<String, Int>()
         var already = 0
         val problems = mutableListOf<String>()

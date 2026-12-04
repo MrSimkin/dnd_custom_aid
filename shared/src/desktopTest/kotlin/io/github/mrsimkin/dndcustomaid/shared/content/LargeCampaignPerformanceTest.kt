@@ -60,12 +60,23 @@ class LargeCampaignPerformanceTest {
             io.github.mrsimkin.dndcustomaid.shared.dm.NpcMove.move(database, campaign.id, firstNpc, firstPlace)
         }
 
+        // Solidity, 2026-12-04: the Windows walk waited more than 10 s for the backup of the set.
+        // The whole campaign into a copy, then back into another campaign.
+        val archive: CampaignArchive
+        val saving = measureTimeMillis { archive = CampaignArchiveService(database).save(campaign.id, 1_000) }
+        val text: String
+        val writing = measureTimeMillis { text = writeCampaignArchive(archive) }
+        val other = CampaignRepository(database).createCampaign("Otra mesa")
+        val restoring = measureTimeMillis { CampaignArchiveService(database).restoreInto(parseCampaignArchive(text), other.id, 2_000) }
+
         println(
             "Campaña grande: $total objetos · construir ${built} ms · " +
                 "listar PNJ ${listing} ms · buscar ${searching} ms · buscar sin enlaces ${searchingOrphans} ms · " +
                 "exportar 200 ${exporting} ms · leer una ficha ${reading} ms · menciones de una escena ${mentioning} ms · " +
-                "mover un PNJ ${moving} ms",
+                "mover un PNJ ${moving} ms · armar la copia ${saving} ms · escribirla ${writing} ms (${text.length / 1024} KB) · " +
+                "recuperarla ${restoring} ms",
         )
+        assertTrue(content.listCampaign(other.id).size >= total, "the copy brings everything back")
         assertTrue(reading < 5_000, "reading one sheet took $reading ms")
         assertTrue(mentioning < 5_000, "finding what a scene names took $mentioning ms")
         assertTrue(moving < 10_000, "moving one PNJ took $moving ms")

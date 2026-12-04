@@ -118,6 +118,32 @@ class CampaignArchiveTest {
         assertNotEquals(afterFirst.map { it.identity.id }.toSet(), afterSecond.map { it.identity.id }.toSet())
     }
 
+    /**
+     * Solidity, 2026-12-04: the recovery runs in one transaction and every piece in its own one
+     * inside it. One damaged piece must not take the others with it: what the report says came back
+     * must really be there.
+     */
+    @Test
+    fun oneDamagedPieceDoesNotLoseTheRest() = database { database ->
+        val campaignId = fill(database)
+        val archive = CampaignArchiveService(database).save(campaignId, nowEpochSeconds = 500)
+        // A hand-edited copy: the place carries the PNJ's id, so it clashes with it once inside
+        // the database, where the recovery used to be undone whole.
+        val npc = archive.content.single { it.content.family == "NPC" }
+        val damaged = archive.copy(
+            content = listOf(npc) + archive.content.filter { it !== npc }.map { it.copy(content = it.content.copy(id = npc.content.id)) },
+        )
+        val other = CampaignRepository(database).createCampaign("Otra mesa")
+
+        val report = CampaignArchiveService(database).restoreInto(damaged, other.id, nowEpochSeconds = 600)
+
+        assertEquals(1, report.problems.size, report.problems.toString())
+        assertEquals(1, report.restored)
+        assertEquals(1, report.characters)
+        assertEquals(1, ReusableContentRepository(database).listCampaign(other.id).size, "the other object is really there")
+        assertEquals(1, CharacterRepository(database).listCharacters(other.id).size, "and so is the PC")
+    }
+
     @Test
     fun aFileThatIsNotACopyIsRefusedWithPlainWords() = database { _ ->
         val problem = runCatching { parseCampaignArchive("""{"format":"otra-cosa","version":1,"campaignName":"x","savedAtEpochSeconds":1}""") }

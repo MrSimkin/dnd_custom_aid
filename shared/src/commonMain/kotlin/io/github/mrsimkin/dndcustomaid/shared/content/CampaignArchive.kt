@@ -96,7 +96,9 @@ class CampaignArchiveService(
     private val backups: CharacterBackupRepository = CharacterBackupRepository(database),
 ) {
     /** Everything the campaign has right now. Deleted objects are not copied. */
-    fun save(campaignId: Uuid, nowEpochSeconds: Long): CampaignArchive {
+    // Solidity, 2026-12-04: on the disk database every read took its own lock, and the copy of the
+    // owner's set took 6 s against 0.3 s in memory. One read transaction for the whole copy.
+    fun save(campaignId: Uuid, nowEpochSeconds: Long): CampaignArchive = database.transactionWithResult {
         val campaign = requireNotNull(CampaignRepository(database).campaign(campaignId)) {
             "Esa campaña ya no está en este aparato."
         }
@@ -104,7 +106,7 @@ class CampaignArchiveService(
             .mapNotNull { item -> codec.export(item.identity.id) }
         val sheets = characters.listCharacters(campaignId)
             .mapNotNull { sheet -> runCatching { backups.exportCharacter(sheet.id, nowEpochSeconds) }.getOrNull() }
-        return CampaignArchive(
+        CampaignArchive(
             campaignName = campaign.name,
             savedAtEpochSeconds = nowEpochSeconds,
             content = content,
