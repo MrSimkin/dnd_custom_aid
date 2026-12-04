@@ -146,7 +146,7 @@ private fun EncounterList(
     val needle = query.trim().lowercase()
     val shown = sources.encounters
         .filter { needle.isEmpty() || it.item.displayName.lowercase().contains(needle) || summaryOf(it, creatures).lowercase().contains(needle) }
-        .sortedBy { it.item.displayName.lowercase() }
+        .sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName })
     Column(modifier.dmScroll().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Elegir encuentro", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(

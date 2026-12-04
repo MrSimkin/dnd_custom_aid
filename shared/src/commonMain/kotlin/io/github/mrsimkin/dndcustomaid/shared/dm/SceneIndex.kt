@@ -117,7 +117,7 @@ class SceneIndex(
             ?: place.payload.area.takeIf { it.isNotBlank() }?.let { area -> zones.firstOrNull { normalizeForSearch(it.item.displayName) == normalizeForSearch(area) } }
 
     fun placesIn(zone: ZoneContent): List<PlaceContent> =
-        places.filter { zoneOf(it)?.item?.identity?.id == zone.item.identity.id }.sortedBy { it.item.displayName.lowercase() }
+        places.filter { zoneOf(it)?.item?.identity?.id == zone.item.identity.id }.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName })
 
     /** «Zona › Lugar» for a place, the zone's own area for a zone. */
     fun pathOf(id: Uuid): String {
@@ -137,7 +137,7 @@ class SceneIndex(
             id in l.placeIds || id in l.zoneIds || id in l.sceneIds
         }
         val fromPlaces = zoneById[id]?.let { zone -> placesIn(zone).flatMap { npcsHere(it.item.identity.id) } }.orEmpty()
-        return (direct + linkedFromNpc + fromPlaces).distinctBy { it.item.identity.id }.sortedBy { it.item.displayName.lowercase() }
+        return (direct + linkedFromNpc + fromPlaces).distinctBy { it.item.identity.id }.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName })
     }
 
     /**
@@ -152,7 +152,7 @@ class SceneIndex(
             .lowercase()
         val here = npcsHere(sceneId).map { it.item.identity.id }.toSet()
         return npcs.filter { it.item.identity.id !in here && SceneMentions.namedIn(text, it.item.displayName) }
-            .sortedBy { it.item.displayName.lowercase() }
+            .sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName })
     }
 
     /** Where an NPC is: linked places and zones, otherwise its free text «Lugares». */
@@ -200,7 +200,7 @@ class SceneIndex(
     /** «Por función»: places grouped by what they are for («Herrería», «Posada»…). */
     fun byFunction(): List<Pair<String, List<PlaceContent>>> =
         places.groupBy { it.payload.function.trim().ifBlank { if (it.payload.kind == PlaceKind.SHOP) "Tiendas" else "Otros lugares" } }
-            .map { (name, list) -> name to list.sortedBy { it.item.displayName.lowercase() } }
+            .map { (name, list) -> name to list.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName }) }
             .sortedBy { it.first.lowercase() }
 
     fun groupNpcs(grouping: NpcGrouping, among: List<NpcContent> = npcs): List<Pair<String, List<NpcContent>>> {
@@ -213,7 +213,7 @@ class SceneIndex(
         }
         return among.flatMap { npc -> keys(npc).map { it to npc } }
             .groupBy({ it.first }, { it.second })
-            .map { (key, list) -> key to list.distinctBy { it.item.identity.id }.sortedBy { it.item.displayName.lowercase() } }
+            .map { (key, list) -> key to list.distinctBy { it.item.identity.id }.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName }) }
             .sortedWith(compareBy({ it.first.startsWith("Sin ") }, { it.first.lowercase() }))
     }
 

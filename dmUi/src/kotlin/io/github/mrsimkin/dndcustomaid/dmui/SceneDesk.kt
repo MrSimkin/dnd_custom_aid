@@ -777,10 +777,8 @@ private fun MoveNpcButton(index: SceneIndex, onMove: (Uuid?) -> Unit) {
 }
 
 /** «2. Caseta» before «10. Celdas»: a leading number counts as a number. */
-private val naturalNameOrder: Comparator<Pair<Uuid, String>> = compareBy<Pair<Uuid, String>>(
-    { Regex("""^\s*(\d+)""").find(it.second)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE },
-    { it.second.lowercase() },
-)
+private val naturalNameOrder: Comparator<Pair<Uuid, String>> =
+    compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.second }
 
 /**
  * The line under a place in «Relacionado». Windows walk of 2026-12-03: a place outside any zone has

@@ -384,10 +384,8 @@ fun SceneIndex.dungeons(): List<String> =
     zones.map { links(it.item.identity.id).dungeon }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 
 /** Zone names in reading order: a leading number counts as a number («2. Caseta» before «10. Celdas»). */
-val naturalZoneOrder: Comparator<ZoneContent> = compareBy<ZoneContent>(
-    { Regex("""^\s*(\d+)""").find(it.item.displayName)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE },
-    { it.item.displayName.lowercase() },
-)
+val naturalZoneOrder: Comparator<ZoneContent> =
+    compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName }
 
 /**
  * Where a zone nobody placed goes on the plan: a grid wide enough for all of them, so a dungeon of
