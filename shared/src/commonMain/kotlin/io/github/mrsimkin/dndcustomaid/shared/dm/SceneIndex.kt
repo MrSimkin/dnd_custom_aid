@@ -12,6 +12,7 @@ import io.github.mrsimkin.dndcustomaid.shared.content.PlaceKind
 import io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentFamily
 import io.github.mrsimkin.dndcustomaid.shared.content.ReusableContentRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.SceneContent
+import io.github.mrsimkin.dndcustomaid.shared.content.SceneMentions
 import io.github.mrsimkin.dndcustomaid.shared.content.SceneContentRepository
 import io.github.mrsimkin.dndcustomaid.shared.content.ZoneContent
 import io.github.mrsimkin.dndcustomaid.shared.content.ZoneContentRepository
@@ -137,6 +138,21 @@ class SceneIndex(
         }
         val fromPlaces = zoneById[id]?.let { zone -> placesIn(zone).flatMap { npcsHere(it.item.identity.id) } }.orEmpty()
         return (direct + linkedFromNpc + fromPlaces).distinctBy { it.item.identity.id }.sortedBy { it.item.displayName.lowercase() }
+    }
+
+    /**
+     * The PNJ a scene names in its own words and nobody linked (Windows walk of 2026-12-03: the
+     * owner's scenes write «Oren Tarsis interrumpe» and link no PNJ). Same rule as linking them:
+     * whole names of two words or more.
+     */
+    fun npcsNamedIn(sceneId: Uuid): List<NpcContent> {
+        val scene = sceneById[sceneId] ?: return emptyList()
+        val text = (listOf(scene.item.displayName, scene.payload.purpose, scene.payload.notes) + scene.payload.sections.values)
+            .joinToString("\n")
+            .lowercase()
+        val here = npcsHere(sceneId).map { it.item.identity.id }.toSet()
+        return npcs.filter { it.item.identity.id !in here && SceneMentions.namedIn(text, it.item.displayName) }
+            .sortedBy { it.item.displayName.lowercase() }
     }
 
     /** Where an NPC is: linked places and zones, otherwise its free text «Lugares». */

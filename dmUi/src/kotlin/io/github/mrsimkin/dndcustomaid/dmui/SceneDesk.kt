@@ -454,9 +454,17 @@ private fun EntrySheet(
             HorizontalDivider()
             SectionLabel("PNJ aquí")
             val here = index.npcsHere(id)
-            if (here.isEmpty()) Hint("Nadie vinculado aquí. En la App de PC se elige de una lista.")
+            val named = if (kind == SceneEntryKind.SCENE) index.npcsNamedIn(id) else emptyList()
+            if (here.isEmpty() && named.isEmpty()) Hint("Nadie vinculado aquí. En la App de PC se elige de una lista.")
             here.forEach { npc ->
                 WalkLine("${npc.payload.conceptRole.ifBlank { "PNJ" }} · ${npc.item.displayName}", firstLine(npc.payload.appearanceFirstImpression), 0, false) { onOpen(npc.item.identity.id) }
+            }
+            if (named.isNotEmpty()) {
+                // They are in the scene's text; the App de PC can link them with «Enlazarlos».
+                Hint("La escena los nombra:")
+                named.forEach { npc ->
+                    WalkLine("${npc.payload.conceptRole.ifBlank { "PNJ" }} · ${npc.item.displayName}", firstLine(npc.payload.appearanceFirstImpression), 0, false) { onOpen(npc.item.identity.id) }
+                }
             }
         }
     }

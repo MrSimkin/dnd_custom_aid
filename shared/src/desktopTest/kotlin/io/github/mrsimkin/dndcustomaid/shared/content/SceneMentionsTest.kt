@@ -72,3 +72,30 @@ class SceneMentionsTest {
         assertTrue(!SceneMentions.namedIn("oren interrumpe", "Oren Tarsis"))
     }
 }
+
+/** The Mesa de Escena shows the PNJ a scene names even before anyone links them. */
+class SceneIndexNamedTest {
+    @Test
+    fun aSceneSheetKnowsWhoItNamesAndDoesNotRepeatWhoIsLinked() {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        AppDatabase.Schema.create(driver)
+        val database = AppDatabase(driver)
+        val campaignId = CampaignRepository(database).createCampaign("Serpiente Vieja").id
+        val npcs = NpcContentRepository(database)
+        npcs.createCampaign(campaignId, "Oren Tarsis", NpcPayload(), 10)
+        val ysmera = npcs.createCampaign(campaignId, "Ysmera Vall", NpcPayload(), 10).item.identity.id
+        npcs.createCampaign(campaignId, "Lio", NpcPayload(), 10)
+        val scene = SceneContentRepository(database).createCampaign(
+            campaignId,
+            "Congreso sin togas",
+            ScenePayload(purpose = "Oren Tarsis interrumpe; Ysmera Vall arbitra; Lio defiende su tesis."),
+            10,
+        ).item.identity.id
+        ContentLinksRepository(database).save(scene, ContentLinks(npcIds = listOf(ysmera)))
+
+        val index = io.github.mrsimkin.dndcustomaid.shared.dm.SceneIndex.load(database, campaignId)
+
+        assertEquals(listOf("Oren Tarsis"), index.npcsNamedIn(scene).map { it.item.displayName }, "Ysmera ya está enlazada y Lio es una sola palabra")
+        driver.close()
+    }
+}
