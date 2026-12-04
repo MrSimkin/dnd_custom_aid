@@ -300,6 +300,12 @@ internal fun GuideColumn(doc: CombatDocument, sources: CombatSources) {
         Text("Nadie en turno.", style = MaterialTheme.typography.bodySmall)
     } else {
         Text(if (acting.size > 1) "${stemOf(first.label)} ×${acting.size}" else first.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        // 2026-12-04: when its turn comes, what it carries — a paralysed creature does not act.
+        val carrying = (first.conditions + if (first.concentrating) listOf("Concentración") else emptyList()) +
+            (if (first.temporaryHp > 0) listOf("+${first.temporaryHp} PV temp") else emptyList())
+        if (carrying.isNotEmpty()) {
+            Text(carrying.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
         if (first.kind == CombatantKind.PC) {
             Text("Turno de un PJ: lo juega su jugador.", style = MaterialTheme.typography.bodySmall)
         } else {

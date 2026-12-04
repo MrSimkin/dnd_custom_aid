@@ -109,6 +109,8 @@ class DmCombatAssistantTest {
             onAllNodesWithText("Registro (2)", substring = true)[0].performClick()
             waitForIdle()
             onAllNodesWithText("Ronda 1 · Ogro del taller queda Paralizado")[0].assertExists()
+            // «Ahora actúa» reminds what it carries when its turn comes.
+            onAllNodesWithText("Paralizado · Concentración")[0].assertExists()
             shot("k3_registro")
             handle.close()
         }
