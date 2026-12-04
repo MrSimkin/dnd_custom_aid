@@ -633,9 +633,17 @@ private fun DungeonClocks(doc: DungeonDocument, onChange: (DungeonDocument) -> U
 
 @Composable
 internal fun ClockRow(clock: DungeonClock, onMinus: () -> Unit, onPlus: () -> Unit, onRemove: () -> Unit) {
+    // 2026-12-04: ✕ asks first (a dungeon's clock does not go to «Papelera»), and the count is
+    // written out so a full clock reads without telling colours apart.
+    var asking by remember(clock.id) { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(modifier = Modifier.weight(1f)) {
             Text(clock.name + if (clock.perTurn) " · +1 por turno" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(
+                clockCountLine(clock.filled, clock.segments),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (clock.isFull) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(clock.segments) { i ->
                     Box(
@@ -649,9 +657,22 @@ internal fun ClockRow(clock: DungeonClock, onMinus: () -> Unit, onPlus: () -> Un
         }
         TextButton(onClick = onMinus) { Text("−") }
         TextButton(onClick = onPlus) { Text("+") }
-        TextButton(onClick = onRemove) { Text("✕") }
+        TextButton(onClick = { asking = true }) { Text("✕") }
+    }
+    if (asking) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("¿Quitar el reloj «${clock.name}»?") },
+            text = { Text("Va en ${clock.filled} de ${clock.segments}.") },
+            confirmButton = { androidx.compose.material3.Button(onClick = { asking = false; onRemove() }) { Text("Quitar") } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancelar") } },
+        )
     }
 }
+
+/** «3 de 6», or «¡Lleno! 6 de 6». */
+internal fun clockCountLine(filled: Int, segments: Int): String =
+    if (segments > 0 && filled >= segments) "¡Lleno! $filled de $segments" else "$filled de $segments"
 
 // ---------------------------------------------------------------- Ficha de zona (P18)
 
