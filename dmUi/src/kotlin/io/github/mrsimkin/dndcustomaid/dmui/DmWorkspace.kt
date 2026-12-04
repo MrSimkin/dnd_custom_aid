@@ -711,6 +711,10 @@ private fun OverviewDesk(
     val sceneSubtitle = SceneDeskPreferences(LocalDmPlatform.current.store, campaign.id).openName
     val dungeonSubtitle = remember(version, campaign.id) { dungeonSubtitle(database, campaign.id) }
     val bestPerception = pcs.maxByOrNull { it.passivePerception }
+    // 2026-12-04: where the last session left off — its last notes, newest first.
+    val lastNotes = remember(version, campaign.id) {
+        io.github.mrsimkin.dndcustomaid.shared.content.NoteContentRepository(database).listCampaign(campaign.id).take(2)
+    }
     // What is about to happen: the clocks past their half, fullest first (2026-12-03).
     val pressing = remember(version, campaign.id) {
         io.github.mrsimkin.dndcustomaid.shared.content.ClockContentRepository(database)
@@ -759,6 +763,18 @@ private fun OverviewDesk(
             quick("📝 Notas") { onOpenPanel(DeskPanel.Notes) }
             quick("🖼 Handouts") { onOpenPanel(DeskPanel.Handouts) }
             quick("⏱ Relojes") { onOpenPanel(DeskPanel.Clocks) }
+        }
+        if (lastNotes.isNotEmpty()) {
+            Text("Donde quedaste", style = MaterialTheme.typography.titleSmall)
+            lastNotes.forEach { note ->
+                Card(onClick = { onOpenPanel(DeskPanel.Notes) }, modifier = Modifier.fillMaxWidth().handCursor()) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(note.item.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                        val rest = note.payload.text.lines().drop(1).joinToString(" ").trim()
+                        if (rest.isNotBlank()) Text(rest, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                    }
+                }
+            }
         }
         if (pressing.isNotEmpty()) {
             Text("Está por pasar", style = MaterialTheme.typography.titleSmall)
