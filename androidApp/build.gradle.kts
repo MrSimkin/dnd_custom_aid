@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.mrsimkin.dndcustomaid"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 70700
-        versionName = "0.7.0-preqa.7"
+        versionCode = 70800
+        versionName = "0.7.0-preqa.8"
     }
 
     if (ciDebugKeystore.exists()) {
