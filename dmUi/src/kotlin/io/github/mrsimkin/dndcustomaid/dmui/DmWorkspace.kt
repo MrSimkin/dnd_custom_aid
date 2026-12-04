@@ -406,6 +406,9 @@ private fun DmWorkspaceContent(
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val compact = maxWidth < 600.dp
+            // 2026-12-04 (tablet walk, held upright): the rail and a 400 dp panel left the desk about
+            // 200 dp, one letter per line. Below 1000 dp the panel opens over the desk instead.
+            val panelOver = maxWidth < 1000.dp
             val panelContent: @Composable (DeskPanel) -> Unit = { shown ->
                 DeskPanelContent(
                     panel = shown,
@@ -449,8 +452,11 @@ private fun DmWorkspaceContent(
                         onExit = onExitToCampaigns,
                     )
                     Row(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
-                        panel?.let { SidePanel { panelContent(it) } }
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            content()
+                            if (panelOver) panel?.let { Box(Modifier.align(Alignment.CenterEnd)) { SidePanel(over = true) { panelContent(it) } } }
+                        }
+                        if (!panelOver) panel?.let { SidePanel { panelContent(it) } }
                     }
                 }
                 else -> Row(modifier = Modifier.fillMaxSize()) {
@@ -466,8 +472,11 @@ private fun DmWorkspaceContent(
                         onSync = ::sync,
                         onExit = onExitToCampaigns,
                     )
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) { content() }
-                    panel?.let { SidePanel { panelContent(it) } }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        content()
+                        if (panelOver) panel?.let { Box(Modifier.align(Alignment.CenterEnd)) { SidePanel(over = true) { panelContent(it) } } }
+                    }
+                    if (!panelOver) panel?.let { SidePanel { panelContent(it) } }
                 }
             }
         }
@@ -693,8 +702,12 @@ private fun PhoneDeskBar(
 }
 
 @Composable
-private fun SidePanel(content: @Composable () -> Unit) {
-    Surface(tonalElevation = 3.dp, modifier = Modifier.width(400.dp).fillMaxHeight()) { content() }
+private fun SidePanel(over: Boolean = false, content: @Composable () -> Unit) {
+    Surface(
+        tonalElevation = 3.dp,
+        shadowElevation = if (over) 12.dp else 0.dp,
+        modifier = Modifier.width(400.dp).fillMaxHeight(),
+    ) { content() }
 }
 
 @Composable
