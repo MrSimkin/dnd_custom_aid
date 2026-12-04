@@ -299,7 +299,7 @@ internal fun CombatDesk(
                                 NoteContentRepository(database).create(
                                     campaignId = campaign.id,
                                     payload = NotePayload(
-                                        text = "Registro de ${current.name}\n" + CombatEngine.logAsText(current),
+                                        text = "Registro de ${current.name} · ${spanishDay(nowEpochSeconds())}\n" + CombatEngine.logAsText(current),
                                         contextKind = NoteContextKind.CAMPAIGN,
                                         contextLabel = current.name,
                                     ),

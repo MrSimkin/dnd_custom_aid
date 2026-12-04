@@ -94,3 +94,15 @@ internal fun formatFeet(feet: Int): String {
     val metric = if (remainder == 0) wholeMeters.toString() else "$wholeMeters,$remainder"
     return "$feet ft ($metric m)"
 }
+
+/**
+ * «4 dic 2026, 21:30» — the day a session happened, in the DM's own time zone (2026-12-04: the
+ * combat logs kept in the notes had no date, so three sessions read the same).
+ */
+internal fun spanishDay(epochSeconds: Long): String {
+    val months = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    return runCatching {
+        val at = java.time.Instant.ofEpochSecond(epochSeconds).atZone(java.time.ZoneId.systemDefault())
+        "${at.dayOfMonth} ${months[at.monthValue - 1]} ${at.year}, %02d:%02d".format(at.hour, at.minute)
+    }.getOrDefault("")
+}
