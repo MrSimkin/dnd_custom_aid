@@ -76,4 +76,40 @@ class DesktopCampaignBackupTest {
         other.close()
         File(target.toURI()).delete()
     }
+
+    @Test
+    fun theCardSaysWhenTheLastCopyWasSavedAndAsksForANewOneAfterTwoWeeks() = runDesktopComposeUiTest(width = 1200, height = 800) {
+        val dir = Files.createTempDirectory("dnd-custom-aid-backup-age-")
+        val target = dir.resolve("copia.json").toFile()
+        val handle = DesktopDatabaseFactory(dir.resolve("source.db").toFile()).create()
+        val campaign = CampaignRepository(handle.database).createCampaign("Serpiente Vieja")
+        val store = DesktopDmKeyValueStore(dir.resolve("dm_workspace.properties").toFile())
+        var now = 1_780_000_000L
+
+        setContent {
+            DesktopAppTheme(DesktopPreferences(themeChoice = DesktopThemeChoice.DARK)) {
+                DesktopCampaignBackupCard(
+                    database = handle.database,
+                    campaign = campaign,
+                    onMessage = {},
+                    chooseFile = { _, _ -> target },
+                    nowEpochSeconds = { now },
+                    store = store,
+                )
+            }
+        }
+
+        onNodeWithText("Aún no has guardado una copia de esta campaña en este computador.").assertExists()
+        onNodeWithText("Guardar copia de seguridad…").performClick()
+        waitForIdle()
+        onNodeWithText("(hoy)", substring = true).assertExists()
+        assertEquals(now.toString(), store.getString("backup_saved_${campaign.id}"))
+        // The date survives a restart of the App: a new store reads the same file.
+        assertEquals(now.toString(), DesktopDmKeyValueStore(dir.resolve("dm_workspace.properties").toFile()).getString("backup_saved_${campaign.id}"))
+
+        now += 20L * 24 * 3600
+        assertTrue(backupAgeLine(now - 20L * 24 * 3600, now).endsWith("hace 20 días). Conviene guardar otra."))
+        assertEquals(true, backupAgeLine(now - 24L * 3600, now).contains("(ayer)"))
+        handle.close()
+    }
 }

@@ -252,6 +252,7 @@ internal fun DesktopWorkbench(
                             onOpenCharacters = { activateCampaign(it); selectDestination(DesktopDestination.CHARACTERS) },
                             database = database,
                             mediaBlobs = mediaBlobs,
+                            backupStore = dmPlatform.store,
                             onLoaded = { accountSession.message = it; refreshCampaigns() },
                         )
                         DesktopDestination.CHARACTERS -> DesktopPcManagerScreen(
@@ -426,6 +427,7 @@ private fun CampaignsScreen(
     database: AppDatabase,
     mediaBlobs: MediaBlobStore,
     onLoaded: (String) -> Unit,
+    backupStore: io.github.mrsimkin.dndcustomaid.dmui.DmKeyValueStore? = null,
 ) {
     val scope = rememberCoroutineScope()
     var newCampaignName by remember { mutableStateOf("") }
@@ -465,7 +467,7 @@ private fun CampaignsScreen(
             accountSession.access(it.id).let { a -> a == DesktopCampaignAccess.DM || a == DesktopCampaignAccess.LOCAL_ONLY }
         }?.let { campaign ->
             ContentBundleCard(database, mediaBlobs, campaign, accountSession, onLoaded)
-            DesktopCampaignBackupCard(database = database, campaign = campaign, onMessage = onLoaded)
+            DesktopCampaignBackupCard(database = database, campaign = campaign, onMessage = onLoaded, store = backupStore)
             // Owner's D (2026-11-20): what one «Sincronizar» still has pending, in plain words.
             DesktopSyncStatusCard(
                 status = accountSession.syncStatusDetail(),

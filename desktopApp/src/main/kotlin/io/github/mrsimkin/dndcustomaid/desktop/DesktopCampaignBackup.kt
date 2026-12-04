@@ -22,6 +22,8 @@ import io.github.mrsimkin.dndcustomaid.shared.content.CampaignArchiveService
 import io.github.mrsimkin.dndcustomaid.shared.content.parseCampaignArchive
 import io.github.mrsimkin.dndcustomaid.shared.content.writeCampaignArchive
 import io.github.mrsimkin.dndcustomaid.shared.db.AppDatabase
+import io.github.mrsimkin.dndcustomaid.dmui.DmKeyValueStore
+import io.github.mrsimkin.dndcustomaid.dmui.spanishDay
 import java.io.File
 
 /**
@@ -44,9 +46,12 @@ internal fun DesktopCampaignBackupCard(
         )
     },
     nowEpochSeconds: () -> Long = { System.currentTimeMillis() / 1000L },
+    store: DmKeyValueStore? = null,
 ) {
     val service = remember(database) { CampaignArchiveService(database) }
     var busy by remember { mutableStateOf(false) }
+    val savedKey = "backup_saved_${campaign.id}"
+    var lastSaved by remember(campaign.id, store) { mutableStateOf(store?.getString(savedKey)?.toLongOrNull()) }
 
     Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(2.dp)) {
         Column(Modifier.padding(desktopSpacing(16.dp)), verticalArrangement = Arrangement.spacedBy(desktopSpacing(8.dp))) {
@@ -57,6 +62,18 @@ internal fun DesktopCampaignBackupCard(
                     "trabajo si pasa algo con este equipo, y para llevar la campaña a otro computador.",
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (store != null) {
+                val saved = lastSaved
+                Text(
+                    backupAgeLine(saved, nowEpochSeconds()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (saved == null || nowEpochSeconds() - saved > BACKUP_OLD_SECONDS) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(desktopSpacing(8.dp))) {
                 OutlinedButton(enabled = !busy, onClick = {
                     busy = true
@@ -67,6 +84,8 @@ internal fun DesktopCampaignBackupCard(
                             "-" + formatPcEpoch(now).take(10) + ".json"
                         val file = chooseFile(true, name) ?: return@runCatching null
                         file.writeText(writeCampaignArchive(archive))
+                        store?.putString(savedKey, now.toString())
+                        lastSaved = now
                         "Copia guardada en ${file.name}: ${archive.spanishSummary()}."
                     }
                     busy = false
@@ -91,4 +110,19 @@ internal fun DesktopCampaignBackupCard(
             )
         }
     }
+}
+
+private const val BACKUP_OLD_SECONDS = 14L * 24 * 3600
+
+/** When the last copy was saved on this computer, in words; after two weeks it asks for a new one. */
+internal fun backupAgeLine(savedEpochSeconds: Long?, nowEpochSeconds: Long): String {
+    if (savedEpochSeconds == null) return "Aún no has guardado una copia de esta campaña en este computador."
+    val days = ((nowEpochSeconds - savedEpochSeconds).coerceAtLeast(0) / (24 * 3600)).toInt()
+    val ago = when (days) {
+        0 -> "hoy"
+        1 -> "ayer"
+        else -> "hace $days días"
+    }
+    val base = "Última copia: ${spanishDay(savedEpochSeconds)} ($ago)."
+    return if (nowEpochSeconds - savedEpochSeconds > BACKUP_OLD_SECONDS) "$base Conviene guardar otra." else base
 }
