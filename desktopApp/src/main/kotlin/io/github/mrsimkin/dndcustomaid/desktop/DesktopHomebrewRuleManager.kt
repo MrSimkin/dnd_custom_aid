@@ -217,7 +217,7 @@ internal fun HomebrewRuleManagerScreen(
                 addAll(content.payload.tags)
             }.any { it.lowercase().contains(normalizedQuery) }
         }
-        .sortedWith(compareBy({ homebrewScopeSortKey(it) }, { it.item.displayName.lowercase() }))
+        .sortedWith { a, b -> compareValues(homebrewScopeSortKey(a), homebrewScopeSortKey(b)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.item.displayName, b.item.displayName) }
 
     Column(
         modifier = Modifier.fillMaxSize(),

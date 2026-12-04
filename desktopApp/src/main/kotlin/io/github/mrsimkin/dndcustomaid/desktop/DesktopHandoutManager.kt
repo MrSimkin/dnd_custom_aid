@@ -208,7 +208,7 @@ internal fun DesktopHandoutManagerScreen(
             if (list.isNotEmpty() && shown.isEmpty()) Text("Nada coincide con la búsqueda.", style = MaterialTheme.typography.bodyMedium)
             shown.groupBy { it.payload.folder.trim() }.toSortedMap(compareBy<String> { it.isEmpty() }.thenBy { it.lowercase() }).forEach { (folder, inFolder) ->
                 Text("📁 ${folder.ifEmpty { "Sin carpeta" }} · ${inFolder.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                inFolder.sortedBy { it.item.displayName.lowercase() }.forEach { handout ->
+                inFolder.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.item.displayName }).forEach { handout ->
                     val thumb = remember(handout.payload.sha256) { controller.preview(handout.payload.sha256) }
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { selectedId = handout.item.identity.id },

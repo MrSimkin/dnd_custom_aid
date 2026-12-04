@@ -230,7 +230,7 @@ internal fun NpcManagerScreen(
                 content.payload.places,
             ).any { it.lowercase().contains(normalizedQuery) }
         }
-        .sortedWith(compareBy({ npcScopeSortKey(it) }, { it.item.displayName.lowercase() }))
+        .sortedWith { a, b -> compareValues(npcScopeSortKey(a), npcScopeSortKey(b)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.item.displayName, b.item.displayName) }
 
     Column(
         modifier = Modifier.fillMaxSize(),

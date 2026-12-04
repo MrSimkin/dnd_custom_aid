@@ -231,7 +231,7 @@ internal fun DesktopSceneManagerScreen(
                 addAll(content.payload.references)
             }.any { it.lowercase().contains(normalizedQuery) }
         }
-        .sortedWith(compareBy({ sceneScopeSortKey(it) }, { it.item.displayName.lowercase() }))
+        .sortedWith { a, b -> compareValues(sceneScopeSortKey(a), sceneScopeSortKey(b)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.item.displayName, b.item.displayName) }
 
     Column(
         modifier = Modifier.fillMaxSize(),

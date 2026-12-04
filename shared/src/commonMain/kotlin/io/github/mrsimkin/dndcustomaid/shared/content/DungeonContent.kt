@@ -73,7 +73,7 @@ class DungeonContentRepository(
     fun listCampaign(campaignId: Uuid): List<DungeonContent> =
         reusableContent.listCampaign(campaignId, ReusableContentFamily.DUNGEON)
             .mapNotNull { dungeon(it.identity.id) }
-            .sortedBy { it.item.displayName.lowercase() }
+            .sortedWith(compareBy(NaturalOrder) { it.item.displayName })
 
     /** The zones of one dungeon: those that carry its id, or (older data) its name. */
     fun zonesOf(campaignId: Uuid, dungeon: DungeonContent): List<DungeonPlanZone> =
@@ -82,7 +82,7 @@ class DungeonContentRepository(
             val belongs = links.dungeonId == dungeon.item.identity.id ||
                 (links.dungeonId == null && links.dungeon.equals(dungeon.item.displayName, ignoreCase = true))
             if (belongs) DungeonPlanZone(zone, links) else null
-        }.sortedBy { it.zone.displayName.lowercase() }
+        }.sortedWith(compareBy(NaturalOrder) { it.zone.displayName })
 
     /** Renames the dungeon and the name its zones carry. */
     fun update(id: Uuid, expectedRevision: Revision, name: String, payload: DungeonPayload, nowEpochSeconds: Long): RevisionDecision {

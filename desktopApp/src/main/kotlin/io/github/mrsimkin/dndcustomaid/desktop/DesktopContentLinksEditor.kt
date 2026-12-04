@@ -97,7 +97,7 @@ internal class DesktopContentLinksController(
         is ContentScope.Campaign -> reusable.listCampaign(scope.campaignId, family)
         is ContentScope.Personal -> reusable.listPersonal(scope.ownerAccountId, family)
         else -> emptyList()
-    }.sortedBy { it.displayName.lowercase() }
+    }.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.displayName })
 
     fun handouts(scope: ContentScope, kind: HandoutKind): List<ReusableContentItem> {
         val repo = HandoutContentRepository(database)
@@ -106,7 +106,7 @@ internal class DesktopContentLinksController(
             is ContentScope.Personal -> repo.listPersonal(scope.ownerAccountId)
             else -> emptyList()
         }
-        return all.filter { it.payload.kind == kind }.map { it.item }.sortedBy { it.displayName.lowercase() }
+        return all.filter { it.payload.kind == kind }.map { it.item }.sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.displayName })
     }
 
     /** Every group or faction already used in this library, to choose instead of retyping. */

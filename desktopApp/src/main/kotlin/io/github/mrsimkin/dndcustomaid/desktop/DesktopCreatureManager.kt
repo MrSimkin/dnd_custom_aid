@@ -200,7 +200,7 @@ fun CreatureManagerScreen(
                 content.payload.tagsForSearch(),
             ).any { it.lowercase().contains(normalizedQuery) }
         }
-        .sortedWith(compareBy({ scopeSortKey(it) }, { it.item.displayName.lowercase() }))
+        .sortedWith { a, b -> compareValues(scopeSortKey(a), scopeSortKey(b)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.item.displayName, b.item.displayName) }
 
     Column(
         modifier = Modifier.fillMaxSize(),

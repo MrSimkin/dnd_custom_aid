@@ -155,7 +155,7 @@ internal class DesktopDungeonEditorController(
     fun setSecret(a: Uuid, b: Uuid, secret: Boolean) = dungeons.setSecret(a, b, secret)
 
     fun encounters(campaignId: Uuid): List<ReusableContentItem> =
-        reusable.listCampaign(campaignId, ReusableContentFamily.ENCOUNTER).sortedBy { it.displayName.lowercase() }
+        reusable.listCampaign(campaignId, ReusableContentFamily.ENCOUNTER).sortedWith(compareBy(io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder) { it.displayName })
 
     fun setEncounter(zoneId: Uuid, encounterId: Uuid?) {
         val current = links.links(zoneId)

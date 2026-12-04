@@ -94,7 +94,7 @@ internal fun filterDesktopEncounters(
                 }
             }.any { it.lowercase().contains(query) }
         }
-        .sortedWith(compareBy({ encounterScopeSortKey(it) }, { it.item.displayName.lowercase() }))
+        .sortedWith { a, b -> compareValues(encounterScopeSortKey(a), encounterScopeSortKey(b)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.item.displayName, b.item.displayName) }
 }
 
 class DesktopEncounterManagerController(
@@ -172,7 +172,7 @@ class DesktopEncounterManagerController(
                     displayName = item.displayName,
                 )
             }
-            .sortedWith(compareBy({ encounterFamilySortKey(it.family) }, { it.displayName.lowercase() }))
+            .sortedWith { a, b -> compareValues(encounterFamilySortKey(a.family), encounterFamilySortKey(b.family)).takeIf { it != 0 } ?: io.github.mrsimkin.dndcustomaid.shared.content.NaturalOrder.compare(a.displayName, b.displayName) }
     }
 
     fun createPersonal(ownerAccountId: Uuid, displayName: String): EncounterContent =
